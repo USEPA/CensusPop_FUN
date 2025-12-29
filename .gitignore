@@ -19,6 +19,7 @@
 /*.Rcheck/
 
 # RStudio files
+
 .Rproj
 .Rproj.user/
 
@@ -48,3 +49,4 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
