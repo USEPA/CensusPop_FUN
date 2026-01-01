@@ -1,26 +1,38 @@
 # CensusPop_FUN
 
-# Census Population and TIGER Line Helpers (R)
+## Census Population and TIGER Line Helpers (R)
 
-This repository provides a set of R functions to discover, download, and reshape U.S. Census Population Estimates (CBSA, divisions, counties, states) and optionally attach TIGER/Line geometries. It includes robust helpers to optimize downloads across Census servers (www2, ftp2, ftp) with timeouts and fallbacks, and utilities to map EPA regions to states using the AQS code tables.
+This repository provides a set of R functions to discover, download, and reshape 
+U.S. Census Population Estimates for CBSAs, Divisions, Counties, and States). 
+Data retrieval is optimized to download from multiple Census servers (www2, ftp2, 
+ftp) with timeouts and fallbacks for performance and reliability.  The 
+identify , and utilities to map EPA regions to states using the AQS code tables.
 
-The core functions return tidy tibbles, with optional `geometry` columns (from `sf`) aligned to the appropriate decennial periods.
+The core functions return tidy tibbles, with optional TIGER/Line `geometry` columns 
+(from `sf`).  ***(TODO: mention sf and leaflet)*** When the `geometry` columns 
+are included in the output the geometry is aligned to the appropriate decennial 
+periods of the annual population estimates.
 
-## Features
+
+### Features
 
 - Discover Census data URLs for:
   - CBSA population estimates
-  - State & county population estimates
-  - TIGER/Line shapefiles for CBSA, Metro Division, county, state
-- Download and parse population estimates from 2000 through the latest available year
-- Attach geometry from TIGER/Line shapefiles by matching decennial periods
+  - Metro-Division population estimates
+  - State & County population estimates
+  - TIGER/Line shapefiles for CBSAs, Metro-Divisions, Counties, amd States
+- Download and parse population estimates from 2000 through the latest available 
+year
+- Attach geometry from TIGER/Line shapefiles by matching decennial periods to 
+annual population estimates
 - Resilient network layer:
   - Chooses faster `https://www2.census.gov` when possible
   - Falls back to `ftp://ftp2.census.gov` or `ftp://ftp.census.gov` on errors
-  - Per-request timeout handling and a workaround for rare html parsing bugs
-- EPA Region mapping via AQS code tables to add region metadata
+  - Per-request timeout handling
+  - Workaround for rare html parsing issues found on  `www2.census.gov`
+- EPA Region mapping via AQS code tables to add region metadata ***Item in Developement***
 
-## Dependencies
+### Dependencies
 
 CRAN packages:
 - tidyr
@@ -33,7 +45,7 @@ CRAN packages:
 - R.utils
 - sf
 
-System libraries (for `sf`):
+System libraries (for `sf`):  ***TODO: check on the veracity of this AI guidance***
 - GDAL, GEOS, PROJ
   - macOS: install via Homebrew (e.g., `brew install gdal geos proj`)
   - Linux: install via system package manager (e.g., `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`)
@@ -44,7 +56,7 @@ Network:
   - Census servers (`https://www2.census.gov`, `ftp://ftp2.census.gov`, `ftp://ftp.census.gov`)
   - AQS code tables (`https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv`)
 
-## Installation
+### Installation
 
 Install dependencies from CRAN:
 ```r
@@ -54,7 +66,7 @@ install.packages(c("tidyr","dplyr","magrittr","lubridate","stringr","readr",
 
 Source the functions into your R session:
 ```r
-source("path/to/your/functions.R")
+source("path/to/your/CensusPop_FUN_3.0.R")
 ```
 
 The helpers include:
@@ -62,9 +74,9 @@ The helpers include:
 - A message announcing functions are loaded:
   - "Census_*() functions loaded to the Global Environment."
   - "Helper functions loaded as .helper_*() functions."
-  - "`ls( all.names = TRUE)` displays all items in Global Enironment."
+  - "`ls( all.names = TRUE)` displays all items in Global Environment."
 
-## Quick Start
+### Quick Start
 
 - Get available CBSA population estimates for the latest year:
 ```r
@@ -95,11 +107,11 @@ Census_CbsaPop_maxYear()        # returns latest available year
 mdiv_fips <- Census_DivPop_Fips(yr = 2020)
 ```
 
-## Function Reference
+### Function Reference
 
 Note: Helper functions prefixed `.helper_` are internal and intended to be called by the main functions.
 
-### URL_Locator(yr = NA, all_years = FALSE, file_type)
+#### URL_Locator(yr = NA, all_years = FALSE, file_type)
 Discover remote Census file URLs for a given type and year(s).
 
 - file_type: one of
@@ -120,15 +132,15 @@ Behavior:
 - Validates connectivity and chooses an available Census server (www2 or ftp fallbacks).
 - Identifies the most recent year/decennial block by listing remote directories.
 
-### Census_CbsaPop_minYear(Export_path = FALSE)
+#### Census_CbsaPop_minYear(Export_path = FALSE)
 - Returns the earliest CBSA population estimate year (typically 2000).
 - If Export_path = TRUE, returns the URL locator tibble for that period.
 
-### Census_CbsaPop_maxYear(Export_path = FALSE)
+#### Census_CbsaPop_maxYear(Export_path = FALSE)
 - Returns the latest CBSA population estimate year available.
 - If Export_path = TRUE, returns the URL locator tibble for the latest period.
 
-### Census_CbsaPop(yr = NA, all_years = FALSE, incl_geo = FALSE)
+#### Census_CbsaPop(yr = NA, all_years = FALSE, incl_geo = FALSE)
 CBSA-level population estimates, optionally with geometries.
 
 Inputs:
@@ -153,7 +165,7 @@ Returns:
   - cbsa_code, cbsa_name, cbsa_states, cbsa_regions, lsad, cbsa_pop, year, fips, county_name
   - With incl_geo = TRUE: geometry, decennial, geo_year
 
-### Census_DivPop_Cbsa(yr = NA, all_years = FALSE, incl_geo = FALSE)
+#### Census_DivPop_Cbsa(yr = NA, all_years = FALSE, incl_geo = FALSE)
 Metro Division population estimates at the CBSA/division level.
 
 Returns:
@@ -165,7 +177,7 @@ Notes:
 - Filters to records with non-NA MDIV_CODE (i.e., CBSAs with divisions).
 - mdiv_states and mdiv_regions summarize multi-state divisions.
 
-### Census_DivPop_Fips(yr = NA, all_years = FALSE, incl_geo = FALSE)
+#### Census_DivPop_Fips(yr = NA, all_years = FALSE, incl_geo = FALSE)
 Metro Division population estimates with county-level FIPS.
 
 Returns:
@@ -173,7 +185,7 @@ Returns:
   - cbsa_code, cbsa_name, mdiv_code, mdiv_name, mdiv_states, mdiv_pop, year, fips, county_name
   - With incl_geo = TRUE: geometry, decennial, geo_year
 
-### Census_CountyPop(yr = NA, all_years = FALSE, incl_geo = FALSE)
+#### Census_CountyPop(yr = NA, all_years = FALSE, incl_geo = FALSE)
 County-level population estimates.
 
 Returns:
@@ -185,7 +197,7 @@ Behavior:
 - Filters out state total rows (COUNTY != "000").
 - Removes unused columns (SUMLEV, REGION, DIVISION) before reshaping.
 
-### Census_StatePop(yr = NA, all_years = FALSE, incl_geo = FALSE)
+#### Census_StatePop(yr = NA, all_years = FALSE, incl_geo = FALSE)
 State-level population estimates (from the state rows in county datasets).
 
 Returns:
@@ -196,7 +208,7 @@ Returns:
 Behavior:
 - Selects state total rows (COUNTY == "000") and reshapes by year.
 
-## Geometry Attachment and Decennial Validity
+### Geometry Attachment and Decennial Validity
 
 When `incl_geo = TRUE`, geometry from TIGER/Line shapefiles is added with validity scoped to the corresponding decennial period:
 - decennial: start of the decennial (e.g., 2010, 2020)
@@ -209,7 +221,7 @@ Tip:
 result_sf <- sf::st_as_sf(result, sf_column_name = "geometry", remove = FALSE)
 ```
 
-## EPA Region Mapping
+### EPA Region Mapping
 
 The functions request the AQS code table:
 - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
@@ -221,7 +233,7 @@ They derive:
 
 If the AQS endpoint is unavailable, region mapping may fail; consider caching a local copy if needed.
 
-## Network Resilience and Timeouts
+### Network Resilience and Timeouts
 
 Downloads are wrapped with:
 - `R.utils::withTimeout()` to avoid hanging requests
@@ -235,7 +247,7 @@ Adjustable timeouts:
 - `http_timeout` (default ~60s in most calls)
 - `ftp_timeout` (default ~300s for larger files)
 
-## Example Workflows
+### Example Workflows
 
 - Get all CBSA population estimates with geometry since 2000:
 ```r
@@ -259,14 +271,14 @@ mdiv_latest_geo <- Census_DivPop_Cbsa(incl_geo = TRUE)
 mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = FALSE)
 ```
 
-## Known Quirks and Tips
+### Known Quirks and Tips
 
 - Some older Census files omit leading zeros in FIPS; functions normalize these.
 - In the 2000–2009 county folder, the Census left “popchg” files; URL discovery filters these out.
 - When you request `all_years = TRUE`, the returned dataset can be large; consider filtering early in your pipeline.
 - `LSAD` is retained as provided by Census and can be used to differentiate metropolitan vs micropolitan areas.
 
-## Troubleshooting
+### Troubleshooting
 
 - sf installation errors:
   - Ensure GDAL/GEOS/PROJ are installed and visible to R
@@ -278,7 +290,7 @@ mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = F
 - AQS endpoint down:
   - Pre-download and read the `states_and_counties.csv` locally, then join it in your workflow
 
-## Data Sources
+### Data Sources
 
 - U.S. Census Bureau Population Estimates:
   - https://www2.census.gov/programs-surveys/popest/datasets/
@@ -287,13 +299,13 @@ mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = F
 - EPA AQS Code Tables:
   - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
 
-## Contributing
+### Contributing
 
 Issues and pull requests are welcome. When contributing:
 - Follow tidyverse style for code clarity
 - Add unit tests where feasible (mock URLs or small local fixtures)
 - Document any new arguments or behaviors
 
-## License
+### License
 
 Specify your project license here (e.g., MIT, GPL-3). If unsure, consult your organization’s policies.
