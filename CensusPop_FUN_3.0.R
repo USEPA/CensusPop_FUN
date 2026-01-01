@@ -21,6 +21,7 @@
 }
 
 
+.helper_check_and_install('R.utils')
 .helper_check_and_install('tidyr')
 .helper_check_and_install('dplyr')
 .helper_check_and_install('magrittr')
@@ -28,7 +29,6 @@
 .helper_check_and_install('stringr')
 .helper_check_and_install('readr')
 .helper_check_and_install('RCurl')
-.helper_check_and_install('R.utils')
 .helper_check_and_install('sf')
 
 require('R.utils')
@@ -42,8 +42,6 @@ require('RCurl')
 require('sf')
 
 
-#TODO: Remove this comment after commit. 
-# Moved these msg to display after loading packages for better user readability
 print("Census_*() functions loaded to the Global Environment.")   
 print("Helper functions loaded as .helper_*() functions.")
 print("`ls( all.names = TRUE)` displays all items in Global Environment.")

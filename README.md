@@ -1,19 +1,24 @@
 # CensusPop_FUN()
 
-<<<<<<< HEAD
 ## Census Population and TIGER Line Helpers (R)
 
 This repository provides a set of R functions to discover, download, and reshape 
-U.S. Census Population Estimates for CBSAs, Divisions, Counties, and States). 
-Data retrieval is optimized to download from multiple Census servers (www2, ftp2, 
-ftp) with timeouts and fallbacks for performance and reliability.  The 
-identify , and utilities to map EPA regions to states using the AQS code tables.
+U.S. Census Population Estimates for the following Legal/Statistical Area 
+Descriptions (LSAD):
+
+- CBSA, 
+- Metro Divisions, 
+- Counties, and
+- States. 
+
+Data retrieval is optimized to download from multiple census servers (www2, ftp2, 
+ftp) with timeouts and fallbacks for performance and reliability.  The population 
+estimate results for the LSADs include a column for the associated EPA region(s).
 
 The core functions return tidy tibbles, with optional TIGER/Line `geometry` columns 
 (from `sf`).  ***(TODO: mention sf and leaflet)*** When the `geometry` columns 
-are included in the output the geometry is aligned to the appropriate decennial 
-periods of the annual population estimates.
-
+are included in the tibble/dataframe output, the geometry is aligned to the 
+appropriate decennial periods of the annual population estimates.
 
 ### Features
 
@@ -21,56 +26,23 @@ periods of the annual population estimates.
   - CBSA population estimates
   - Metro-Division population estimates
   - State & County population estimates
-  - TIGER/Line shapefiles for CBSAs, Metro-Divisions, Counties, amd States
+  - TIGER/Line shapefiles for CBSAs, Metro-Divisions, Counties, and States
 - Download and parse population estimates from 2000 through the latest available 
 year
 - Attach geometry from TIGER/Line shapefiles by matching decennial periods to 
-annual population estimates
-=======
-# Census Population Estimates
-
-This repository provides a set of R functions to discover, download, and reshape 
-U.S. Census Population Estimates for the following Legal/Statistical Area Descriptions 
-(LSAD):
-
-- CBSA, 
-- Metro Divisions, 
-- Counties, and
-- States. 
-
-Optionally, TIGER/Line geometries can be included with these LSADs to facilitate 
-mapping using the leaflet package. For perfromance and reliability considerations, 
-the functions are optimize to download across multiple Census servers 
-(www2, ftp2, ftp) using timeouts and fallbacks. 
-
-The core functions return tidy tibbles, with a column for the EPA Region id the LSAD feature and optionally a `geometry` columns (from `sf`) aligned to the appropriate decennial period.
-
-## Key Features
-
-- Discover Census data URLs for:
-  - CBSA population estimates
-  _ Metro Division population estimates
-  - State & County population estimates
-  - TIGER/Line shapefiles for CBSA, Metro Division, county, state LSADs.
-- Download and parse population estimates from 2000 through the latest available year
-- Optionally attach geometry from TIGER/Line shapefiles by matching decennial periods
->>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
+appropriate annual population estimates
 - Resilient network layer:
   - Chooses faster `https://www2.census.gov` when possible
   - Falls back to `ftp://ftp2.census.gov` or `ftp://ftp.census.gov` on errors
   - Per-request timeout handling
-<<<<<<< HEAD
-  - Workaround for rare html parsing issues found on  `www2.census.gov`
-- EPA Region mapping via AQS code tables to add region metadata ***Item in Developement***
-=======
-  - workaround for rare html formatting issues that can occur on the `https://www2.census.gov` 
-  server
-- EPA Region mapping via AQS code tables to add region metadata
->>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
+  - Workaround for rare html parsing issues found for population estimates on 
+  `www2.census.gov`
+- EPA Region mapping via AQS code tables to add region metadata ***TODO: Item in Development; strike if this is not included***
 
 ### Dependencies
 
 CRAN packages:
+- R.utils
 - tidyr
 - dplyr
 - magrittr
@@ -78,48 +50,37 @@ CRAN packages:
 - stringr
 - readr
 - RCurl
-- R.utils
 - sf
 
-<<<<<<< HEAD
-System libraries (for `sf`):  ***TODO: check on the veracity of this AI guidance***
+
+System libraries (for `sf`) ***TODO: check on the veracity of this AI guidance***
+
 - GDAL, GEOS, PROJ
   - macOS: install via Homebrew (e.g., `brew install gdal geos proj`)
   - Linux: install via system package manager (e.g., `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`)
   - Windows: use the binary `sf` from CRAN; avoid outdated toolchains
-=======
->>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 
 Network Requirements:
+
 - Internet access to:
   - Census servers (`https://www2.census.gov`, `ftp://ftp2.census.gov`, `ftp://ftp.census.gov`)
   - AQS code tables (`https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv`)
 
 ### Installation
 
-Source the functions into your R session:
-```r
-source("path/to/your/CensusPop_FUN_3.0.R")
-```
-
 Install dependencies from CRAN:
 ```r
-install.packages(c("tidyr","dplyr","magrittr","lubridate","stringr","readr",
-                   "RCurl","R.utils","sf"))
+install.packages(c("R.utils","tidyr","dplyr","magrittr","lubridate","stringr",
+                   "readr","RCurl","sf"))
 ```
-
-<<<<<<< HEAD
 Source the functions into your R session:
 ```r
 source("path/to/your/CensusPop_FUN_3.0.R")
 ```
+- If packages are not manually installed prior to sourcing, the R script will
+auto-check/installation packages via `.helper_check_and_install()`
 
-=======
->>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
-The helpers include:
-
-- Package auto-check/installation via `.helper_check_and_install()`
-- A message announcing functions are loaded:
+- A message announcing functions are loaded upon source():
 
   - "Census_*() functions loaded to the Global Environment."
   - "Helper functions loaded as .helper_*() functions."
@@ -127,29 +88,32 @@ The helpers include:
 
 ### Quick Start
 
-- Get available CBSA population estimates for the latest year:
+Get CBSA population estimates for the latest published year:
 ```r
 cbsa_latest <- Census_CbsaPop()
 head(cbsa_latest)
 ```
 
-- Get CBSA population estimates for a specific year (e.g., 2019):
+Get CBSA population estimates for a specific year (e.g., 2019):
 ```r
 cbsa_2019 <- Census_CbsaPop(yr = 2019)
 ```
 
-- Include TIGER/Line geometry for counties (returns a tibble with `geometry`):
+Find the earliest and latest CBSA population estimate years:
 ```r
-county_geo <- Census_CountyPop(yr = 2020, incl_geo = TRUE)
+Census_CbsaPop_minYear()        # always returns 2000
+Census_CbsaPop_maxYear()        # returns latest available year
+```
+
+- Include TIGER/Line geometry with CBSA population estimates (returns a tibble
+with `geometry`):
+```r
+cbsa_geo <- Census_CbsaPop(yr = 2020, incl_geo = TRUE)
 # Convert to sf, if desired:
 county_sf <- sf::st_as_sf(county_geo, sf_column_name = "geometry", remove = FALSE)
 ```
+***TODO check class of output above, attempt to map in leaflet to see if sf::st_as_sf() is needed***
 
-- Find the earliest and latest CBSA population estimate years:
-```r
-Census_CbsaPop_minYear()        # typically returns 2000
-Census_CbsaPop_maxYear()        # returns latest available year
-```
 
 - Retrieve Metro Division data with FIPS:
 ```r
@@ -158,9 +122,10 @@ mdiv_fips <- Census_DivPop_Fips(yr = 2020)
 
 ### Function Reference
 
-Note: Helper functions prefixed `.helper_` are internal and intended to be called by the main functions.
+Note: Helper functions prefixed `.helper_` are internal and intended to be called 
+by the main functions.
 
-#### URL_Locator(yr = NA, all_years = FALSE, file_type)
+`URL_Locator(yr = NA, all_years = FALSE, file_type)`
 Discover remote Census file URLs for a given type and year(s).
 
 - file_type: one of
@@ -170,7 +135,8 @@ Discover remote Census file URLs for a given type and year(s).
   - "mdiv_geo"
   - "county_geo"
   - "state_geo"
-- yr: integer year(s) between 2000 and the latest available year; NA to use latest
+- yr: integer year(s) between 2000 and the latest available year; use `yr=NA` to 
+return only the latest published year
 - all_years: if TRUE, returns all years/decennials since 2000; ignores yr input
 
 Returns:
@@ -320,15 +286,14 @@ mdiv_latest_geo <- Census_DivPop_Cbsa(incl_geo = TRUE)
 mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = FALSE)
 ```
 
-<<<<<<< HEAD
-### Known Quirks and Tips
-=======
-## Tips
->>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 
-- Some older Census files omit leading zeros in FIPS; functions normalize these.
-- In the 2000–2009 county folder, the Census left “popchg” files; URL discovery filters these out.
-- When you request `all_years = TRUE`, the returned dataset can be large; consider filtering early in your pipeline.
+## Tips and Misc.
+
+- Some older Census files omit leading zeros in FIPS codes; functions pad leading
+zeros (0) when they are missing to retain 5-digit FIPS codes.
+- In the 2000–2009 county folder, the US Census left “popchg” files; The URL 
+discovery filters these out.
+- When `all_years = TRUE` is requested, the returned dataset can be large; consider filtering early in your pipeline.
 - `LSAD` is retained as provided by Census and can be used to differentiate metropolitan vs micropolitan areas.
 
 ### Troubleshooting
@@ -340,8 +305,8 @@ mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = F
   - Corporate proxies may block FTP; rely on `https://www2.census.gov` or set proxy config in R
 - Timeouts:
   - Use a stable network connection; increase `http_timeout` or `ftp_timeout` if necessary
-- AQS endpoint down:
-  - Pre-download and read the `states_and_counties.csv` locally, then join it in your workflow
+- If the AQS Code List webpage is down and the functions are unable to read 
+`states_and_counties.csv` from EPA, functions will error out.
 
 ### Data Sources
 
@@ -361,4 +326,5 @@ Issues and pull requests are welcome. When contributing:
 
 ### License
 
-Specify your project license here (e.g., MIT, GPL-3). If unsure, consult your organization’s policies.
+Project license is MIT. Ensure your organization’s policies allow for 
+using and contributing to projects using MIT Licenses.
