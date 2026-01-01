@@ -46,7 +46,7 @@ require('sf')
 # Moved these msg to display after loading packages for better user readability
 print("Census_*() functions loaded to the Global Environment.")   
 print("Helper functions loaded as .helper_*() functions.")
-print("`ls( all.names = TRUE)` displays all items in Global Enironment.")
+print("`ls( all.names = TRUE)` displays all items in Global Environment.")
 
 .helper_download_tiger <- function( tiger_url, yr) {
   

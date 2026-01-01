@@ -1,5 +1,6 @@
-# CensusPop_FUN
+# CensusPop_FUN()
 
+<<<<<<< HEAD
 ## Census Population and TIGER Line Helpers (R)
 
 This repository provides a set of R functions to discover, download, and reshape 
@@ -25,12 +26,47 @@ periods of the annual population estimates.
 year
 - Attach geometry from TIGER/Line shapefiles by matching decennial periods to 
 annual population estimates
+=======
+# Census Population Estimates
+
+This repository provides a set of R functions to discover, download, and reshape 
+U.S. Census Population Estimates for the following Legal/Statistical Area Descriptions 
+(LSAD):
+
+- CBSA, 
+- Metro Divisions, 
+- Counties, and
+- States. 
+
+Optionally, TIGER/Line geometries can be included with these LSADs to facilitate 
+mapping using the leaflet package. For perfromance and reliability considerations, 
+the functions are optimize to download across multiple Census servers 
+(www2, ftp2, ftp) using timeouts and fallbacks. 
+
+The core functions return tidy tibbles, with a column for the EPA Region id the LSAD feature and optionally a `geometry` columns (from `sf`) aligned to the appropriate decennial period.
+
+## Key Features
+
+- Discover Census data URLs for:
+  - CBSA population estimates
+  _ Metro Division population estimates
+  - State & County population estimates
+  - TIGER/Line shapefiles for CBSA, Metro Division, county, state LSADs.
+- Download and parse population estimates from 2000 through the latest available year
+- Optionally attach geometry from TIGER/Line shapefiles by matching decennial periods
+>>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 - Resilient network layer:
   - Chooses faster `https://www2.census.gov` when possible
   - Falls back to `ftp://ftp2.census.gov` or `ftp://ftp.census.gov` on errors
   - Per-request timeout handling
+<<<<<<< HEAD
   - Workaround for rare html parsing issues found on  `www2.census.gov`
 - EPA Region mapping via AQS code tables to add region metadata ***Item in Developement***
+=======
+  - workaround for rare html formatting issues that can occur on the `https://www2.census.gov` 
+  server
+- EPA Region mapping via AQS code tables to add region metadata
+>>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 
 ### Dependencies
 
@@ -45,18 +81,26 @@ CRAN packages:
 - R.utils
 - sf
 
+<<<<<<< HEAD
 System libraries (for `sf`):  ***TODO: check on the veracity of this AI guidance***
 - GDAL, GEOS, PROJ
   - macOS: install via Homebrew (e.g., `brew install gdal geos proj`)
   - Linux: install via system package manager (e.g., `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`)
   - Windows: use the binary `sf` from CRAN; avoid outdated toolchains
+=======
+>>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 
-Network:
+Network Requirements:
 - Internet access to:
   - Census servers (`https://www2.census.gov`, `ftp://ftp2.census.gov`, `ftp://ftp.census.gov`)
   - AQS code tables (`https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv`)
 
 ### Installation
+
+Source the functions into your R session:
+```r
+source("path/to/your/CensusPop_FUN_3.0.R")
+```
 
 Install dependencies from CRAN:
 ```r
@@ -64,14 +108,19 @@ install.packages(c("tidyr","dplyr","magrittr","lubridate","stringr","readr",
                    "RCurl","R.utils","sf"))
 ```
 
+<<<<<<< HEAD
 Source the functions into your R session:
 ```r
 source("path/to/your/CensusPop_FUN_3.0.R")
 ```
 
+=======
+>>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 The helpers include:
+
 - Package auto-check/installation via `.helper_check_and_install()`
 - A message announcing functions are loaded:
+
   - "Census_*() functions loaded to the Global Environment."
   - "Helper functions loaded as .helper_*() functions."
   - "`ls( all.names = TRUE)` displays all items in Global Environment."
@@ -271,7 +320,11 @@ mdiv_latest_geo <- Census_DivPop_Cbsa(incl_geo = TRUE)
 mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = FALSE)
 ```
 
+<<<<<<< HEAD
 ### Known Quirks and Tips
+=======
+## Tips
+>>>>>>> fe64f3757329a6da486dce56ca8cadad17fbd583
 
 - Some older Census files omit leading zeros in FIPS; functions normalize these.
 - In the 2000–2009 county folder, the Census left “popchg” files; URL discovery filters these out.
