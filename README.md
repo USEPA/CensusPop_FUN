@@ -92,17 +92,26 @@ Get CBSA population estimates for the latest published year:
 ```r
 cbsa_latest <- Census_CbsaPop()
 head(cbsa_latest)
+# Note: Census_CbsaPop() does not include records for the counties associated
+#       with the CBSA. For Joining local data that includes FIPS codes, like EPA 
+#       AQS site ID's, use Census_CbsaPop_Fips().
 ```
 
-Get CBSA population estimates for a specific year (e.g., 2019):
+Get CBSA population estimates with counties identified in the CBSAs for specific 
+years (e.g., 2019 and 2023):  
 ```r
-cbsa_2019 <- Census_CbsaPop(yr = 2019)
+cbsa_19_23 <- Census_CbsaPop_Fips(yr = c(2019,2023)
+# Note: `all_years = TRUE`, overrides the `yr=` arguement and all available
+#       years from 2000 to most recently published census data is returned.
 ```
 
 Find the earliest and latest CBSA population estimate years:
 ```r
-Census_CbsaPop_minYear()        # always returns 2000
-Census_CbsaPop_maxYear()        # returns latest available year
+Census_CbsaPop_minYear()        # always returns 2000 as a numeric vector
+Census_CbsaPop_maxYear()        # returns latest available year as a numeric vector
+# Note: When `Export_path = TRUE` a dataframe is returned containing the start
+#       and end of the decennial block and the Census URL for the population 
+#       estimate .csv file.
 ```
 
 - Include TIGER/Line geometry with CBSA population estimates (returns a tibble
@@ -125,7 +134,7 @@ mdiv_fips <- Census_DivPop_Fips(yr = 2020)
 Note: Helper functions prefixed `.helper_` are internal and intended to be called 
 by the main functions.
 
-`URL_Locator(yr = NA, all_years = FALSE, file_type)`
+##### `URL_Locator(yr = NA, all_years = FALSE, file_type)`
 Discover remote Census file URLs for a given type and year(s).
 
 - file_type: one of
@@ -138,6 +147,7 @@ Discover remote Census file URLs for a given type and year(s).
 - yr: integer year(s) between 2000 and the latest available year; use `yr=NA` to 
 return only the latest published year
 - all_years: if TRUE, returns all years/decennials since 2000; ignores yr input
+- No inputs for all arguments yields a single URL for most current CBSA Pop Est
 
 Returns:
 - tibble with columns:
@@ -320,6 +330,7 @@ discovery filters these out.
 ### Contributing
 
 Issues and pull requests are welcome. When contributing:
+
 - Follow tidyverse style for code clarity
 - Add unit tests where feasible (mock URLs or small local fixtures)
 - Document any new arguments or behaviors

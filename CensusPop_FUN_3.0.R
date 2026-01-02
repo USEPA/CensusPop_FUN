@@ -9,7 +9,9 @@
 # Census population estimates for Puerto Rico (PR) not available at:
 # ftp://ftp2.census.gov/programs-surveys/popest/datasets/ except for the 2020 decennial
 
-# TODO: include PR for selection years 2020 or greater
+# TODO: move col_types out of read_csv() so parsing warnings will not occur with the <html> www2.census.gov/ bug
+# TODO: DONE.  Check using leaflet. ADD sf::st_as_sf(result, sf_column_name = "geometry", remove = FALSE) line to functions so class of output is also `sf` for mapping
+# TODO: include PR for selection years 2020 or greater  (run code for cbsas to see if this is working !!!!!!!!!!!!!!!!!)
 
 
 .helper_check_and_install <- function( package_name) {  # Detect if Package is present and install it if it's not present
@@ -461,6 +463,12 @@ URL_Locator <- function( yr = NA,
     if ( file_type == 'cbsa_popest' ) {
       index <- which( str_starts( folder_files, 'cbsa-est') & 
                         str_ends( folder_files, '.csv'))
+      
+      index_prc <- which( str_starts( folder_files, 'prc-cbsa-est') &  # include PR when available
+                          str_ends( folder_files, '.csv'))
+      
+      index <- sort( unique( c( index, index_prc)))
+      
     }
     if ( file_type == 'st_cnty_popest' ) {
       index <- which( str_starts( folder_files, 'co-est') & 
@@ -488,20 +496,20 @@ URL_Locator <- function( yr = NA,
     }
     
     if ( first_path) {
-      census_files <- folder_files[ index]
+      census_files <- folder_files[ index]  # TODO: census_files will now need to be a df that includes decennial_end year for performing left join
       first_path <- FALSE
     } else {
       census_files <- c( census_files, folder_files[ index])
     }
-  }
+  }       # TODO: tested through here !!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   
   # Test data processing above for census_files to check for missing URLs.  
   if ( any( is.na( census_files)) | any( is.null( census_files))) {
     stop( "Function Fault in URL_Locator().  NA or NULL census filenames detected.")
   }
   
-  Census_URLs <- cbind( Census_URLs, census_files) %>%
-    mutate( URL = paste0( census_paths, census_files)) %>%
+  Census_URLs <- cbind( Census_URLs, census_files) %>%      #TODO: change cbind() to left_join to correctly incorporate PR
+    mutate( URL = paste0( census_paths, census_files)) %>%  #      (e.g., 2024 has two files that need to be included so length of vector is 4 file df rows is only 3)
     select( -census_paths, -census_files)
   
   return( Census_URLs)
@@ -781,6 +789,9 @@ Census_CbsaPop <- function( yr = NA,
                   -geo_year.x, -geo_year.y)
       }
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    CBSA_Table <- sf::st_as_sf( CBSA_Table,    # convert to simple feature class for plotting in leaflet
+                                sf_column_name = "geometry", 
+                                remove = FALSE)
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop()
@@ -1028,6 +1039,9 @@ Census_CbsaPop_Fips <- function( yr = NA,
                   -geo_year.x, -geo_year.y)
       }
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    CBSA_Table <- sf::st_as_sf( CBSA_Table,    # convert to simple feature class for plotting in leaflet
+                                sf_column_name = "geometry", 
+                                remove = FALSE)
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop_Fips()
@@ -1327,6 +1341,9 @@ Census_DivPop_Cbsa <- function( yr = NA,
                   -geo_year.x, -geo_year.y)
       }
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
+                               sf_column_name = "geometry", 
+                               remove = FALSE)
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Cbsa()
@@ -1581,6 +1598,9 @@ Census_DivPop_Fips <- function( yr = NA,
                   -geo_year.x, -geo_year.y)
       }
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
+                               sf_column_name = "geometry", 
+                               remove = FALSE)
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Fips()
@@ -1762,6 +1782,9 @@ Census_CountyPop <- function( yr = NA,
                   -geo_year.x, -geo_year.y)
       }
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    County_Table <- sf::st_as_sf( County_Table,    # convert to simple feature class for plotting in leaflet
+                                  sf_column_name = "geometry", 
+                                  remove = FALSE)
     return( County_Table)  # County Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CountyPop()
@@ -1935,7 +1958,10 @@ Census_StatePop <- function( yr = NA,
                   -decennial.x, -decennial.y,
                   -geo_year.x, -geo_year.y)
       }
-    } # end of for() loop that combines tiger geometry with Census Pop Est. 
+    } # end of for() loop that combines tiger geometry with Census Pop Est.
+    State_Table <- sf::st_as_sf( State_Table,    # convert to simple feature class for plotting in leaflet
+                                 sf_column_name = "geometry", 
+                                 remove = FALSE)
     return( State_Table)  # State Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_StatePop()
