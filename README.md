@@ -100,9 +100,11 @@ head(cbsa_latest)
 Get CBSA population estimates with counties identified in the CBSAs for specific 
 years (e.g., 2019 and 2023):  
 ```r
-cbsa_19_23 <- Census_CbsaPop_Fips(yr = c(2019,2023)
-# Note: `all_years = TRUE`, overrides the `yr=` arguement and all available
+cbsa_19_23 <- Census_CbsaPop(yr = c(2019,2023))
+head(cbsa_19_23)
+# Note: `all_years = TRUE`, overrides the `yr=` argument and all available
 #       years from 2000 to most recently published census data is returned.
+#       Pop. Est. for Puerto Rico CBSAs are only available from 2000-Present.
 ```
 
 Find the earliest and latest CBSA population estimate years:
@@ -117,7 +119,7 @@ Census_CbsaPop_maxYear()        # returns latest available year as a numeric vec
 - Include TIGER/Line geometry with CBSA population estimates (returns a tibble
 with `geometry`):
 ```r
-cbsa_geo <- Census_CbsaPop(yr = 2020, incl_geo = TRUE)
+cbsa_geo <- Census_CbsaPop(yr = 2023, incl_geo = TRUE)
 # Convert to sf, if desired:
 county_sf <- sf::st_as_sf(county_geo, sf_column_name = "geometry", remove = FALSE)
 ```
@@ -303,8 +305,12 @@ mdiv_sf <- sf::st_as_sf(mdiv_latest_geo, sf_column_name = "geometry", remove = F
 zeros (0) when they are missing to retain 5-digit FIPS codes.
 - In the 2000–2009 county folder, the US Census left “popchg” files; The URL 
 discovery filters these out.
-- When `all_years = TRUE` is requested, the returned dataset can be large; consider filtering early in your pipeline.
-- `LSAD` is retained as provided by Census and can be used to differentiate metropolitan vs micropolitan areas.
+- When `all_years = TRUE` is requested, the returned dataset can be large; 
+consider filtering to select years with the `yr=` argument.
+- Census `LSAD` is retained in data tables.  This column can be used to 
+differentiate metropolitan vs micropolitan CBSAs.
+- Puerto Rico population estimates are only available for CBSAs and only from 
+2020 to present.
 
 ### Troubleshooting
 

@@ -9,10 +9,6 @@
 # Census population estimates for Puerto Rico (PR) not available at:
 # ftp://ftp2.census.gov/programs-surveys/popest/datasets/ except for the 2020 decennial
 
-# TODO: move col_types out of read_csv() so parsing warnings will not occur with the <html> www2.census.gov/ bug
-# TODO: DONE.  Check using leaflet. ADD sf::st_as_sf(result, sf_column_name = "geometry", remove = FALSE) line to functions so class of output is also `sf` for mapping
-# TODO: include PR for selection years 2020 or greater  (run code for cbsas to see if this is working !!!!!!!!!!!!!!!!!)
-
 
 .helper_check_and_install <- function( package_name) {  # Detect if Package is present and install it if it's not present
   if ( !requireNamespace (package_name, quietly = TRUE)) {
@@ -81,15 +77,53 @@ print("`ls( all.names = TRUE)` displays all items in Global Environment.")
   options(timeout = 600)                   # Set temporary timeout
   # When the function ends, on.exit() runs and restores the original option; 
   #                                         (even when function exits on error).
-  CBSA_df <- read_csv( CBSA_url, 
-                       col_types = cols( .default = "n",
-                                         CBSA = "c",
-                                         MDIV = "c",
-                                         STCOU = "c",
-                                         NAME = "c",
-                                         LSAD = "c")
-  )
-  return( CBSA_df)
+  
+  CBSA_df <- 
+    suppressWarnings(   # suppressing due to warnings on some latin characters 
+      read_csv( CBSA_url,
+                col_types = cols( .default = "c"),
+                locale = locale(encoding = "UTF-8")
+      )
+    )
+  
+  if ( length( colnames( CBSA_df)) == 1) {
+    # Parsing error occurred on file transmission from www2.census.gov/
+    # return single column dataframe as is and .helper_Server_Optimizer() will
+    # fallback to ftp2 server to try download again.
+    return( CBSA_df)
+  }
+  
+  if ( 'MDIV' %in% colnames( CBSA_df)) {  # parsing for non-Puerto-Rico CBSAs
+    character_cols <- c( 'CBSA',
+                         'MDIV',
+                         'STCOU',
+                         'NAME',
+                         'LSAD')
+    
+    CBSA_df <- CBSA_df %>%
+      mutate( 
+        across( -all_of( character_cols), as.numeric)
+      )
+    
+    Encoding(CBSA_df$NAME) <- "latin1"# Encoding() works here, but not for PR in the 'else' below
+    
+    return( CBSA_df)
+    
+  } else {                                # parsing for Puerto-Rico CBSAs
+    character_cols <- c( 'CBSA',
+                         'STCOU',
+                         'NAME',
+                         'LSAD')
+    
+    CBSA_df <- CBSA_df %>%
+      mutate( 
+        across( -all_of( character_cols), as.numeric)
+      ) %>%
+      mutate( MDIV = NA)
+    
+    return( CBSA_df)
+    
+  }
 }  # End of Function .helper_download_PopEst_CBSA()
 
 .helper_download_PopEst_COUNTY <- function( County_url, yr=NA) {
@@ -100,15 +134,35 @@ print("`ls( all.names = TRUE)` displays all items in Global Environment.")
   options(timeout = 600)                   # Set temporary timeout
   # When the function ends, on.exit() runs and restores the original option; 
   #                                         (even when function exits on error).
+  
   COUNTY_df <- read_csv( County_url, 
-                         col_select = -8,  # skipping decennial column to remove 
-                         col_types = cols( .default = "n", # warning parsing 
-                                           STATE = "c",   # issue; this variable 
-                                           COUNTY = "c",  # (col=8) is not 
-                                           STNAME = "c",  # needed in script.
-                                           CTYNAME = "c")
-  ) 
-  return( COUNTY_df)
+                         col_select = -8,  # skipping base year col.  Not needed by script
+                         col_types = cols( .default = "c"),
+                         locale = locale(encoding = "UTF-8")
+  )                 
+                                           
+  if ( length( colnames( COUNTY_df)) == 1) {
+    # Parsing error occurred on file transmission from www2.census.gov/
+    # return single column dataframe as is and .helper_Server_Optimizer() will
+    # fallback to ftp2 server to try download again.
+    return( COUNTY_df)
+  }
+  
+
+  character_cols <- c( 'STATE',
+                       'COUNTY',
+                       'STNAME',
+                       'CTYNAME')
+    
+  COUNTY_df <- COUNTY_df %>%
+    mutate( 
+      across( -all_of( character_cols), as.numeric)
+    )
+  
+  Encoding(COUNTY_df$CTYNAME) <- "latin1"
+      
+  return( COUNTY_df)                                         
+                                           
 }  # End of Function .helper_download_PopEst_COUNTY()
 
 
@@ -139,7 +193,7 @@ print("`ls( all.names = TRUE)` displays all items in Global Environment.")
   
   
   if ( any( class( census_datafile) %in% c( "sf", "data.frame"))) {
-    if ( all( colnames( census_datafile) == "<html>")) {
+    if ( length( colnames( census_datafile)) == 1) { # TODO: may consider changing this if()'s condition to: `if( length( colnames( census_datafile)) == 1` )   all( colnames( census_datafile) == "<html>")
       # Rare Episodic parsing bug detected that is not caught with 
       # .helper_Server_Optimizer()'s try() function. For these cases, download  
       # again using default census server ftp://ftp2.
@@ -222,7 +276,6 @@ print("`ls( all.names = TRUE)` displays all items in Global Environment.")
 
 
 
-
 URL_Locator <- function( yr = NA,
                          all_years = FALSE, 
 # No inputs for all arguments yields a single URL for most current CBSA Pop Est
@@ -238,14 +291,14 @@ URL_Locator <- function( yr = NA,
     yr <- NA                 # evaluate vector, if any element of vector is "NA"
                              # then assign as single NA value to `yr`
   }
-  if ( !all_years & is.na( yr)) { # if `yr=` and `all_years=` inputs are not 
+  if ( !all_years & any( is.na( yr))) { # if `yr=` and `all_years=` inputs are not 
     latest_year <- TRUE # provided, only return most recent census CBSA pop data
   }
   if ( all_years ) {          # if all_years are requested, 
     latest_year <- FALSE      # roll latest_year back to FALSE so all URLs 
   }                           # will be returned
   if ( any( is.na( file_type)) | any( is.null( file_type)) | length( file_type) > 1 ) { 
-    print("`file_type=` NA. Processing URLs as `file_type= 'cbsa_popest'`.")
+    print("`file_type= NA`. Processing URLs as `file_type= 'cbsa_popest'`.")
     file_type = 'cbsa_popest'
   } 
   
@@ -454,8 +507,9 @@ URL_Locator <- function( yr = NA,
 
   
   
-  first_path <- TRUE
-  for ( path in Census_URLs$census_paths) {
+  for ( decennial_row in 1:nrow( Census_URLs)) {
+    
+    path <- Census_URLs$census_paths[ decennial_row]
     
     folder_files <- getURL(path, dirlistonly = TRUE)
     folder_files <- unlist(strsplit(folder_files, "\\r*\\n"))
@@ -495,22 +549,28 @@ URL_Locator <- function( yr = NA,
                         str_ends( folder_files, '_us_state.zip'))
     }
     
-    if ( first_path) {
-      census_files <- folder_files[ index]  # TODO: census_files will now need to be a df that includes decennial_end year for performing left join
-      first_path <- FALSE
+    if ( decennial_row == 1) {
+      census_files <- 
+        data.frame( decennial_end = Census_URLs$decennial_end[ decennial_row],
+                    filename = folder_files[ index])
     } else {
-      census_files <- c( census_files, folder_files[ index])
+      census_files <- rbind( census_files, 
+                             data.frame( decennial_end = Census_URLs$decennial_end[ decennial_row],
+                                         filename = folder_files[ index])
+      )
     }
-  }       # TODO: tested through here !!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  }
   
   # Test data processing above for census_files to check for missing URLs.  
   if ( any( is.na( census_files)) | any( is.null( census_files))) {
     stop( "Function Fault in URL_Locator().  NA or NULL census filenames detected.")
   }
   
-  Census_URLs <- cbind( Census_URLs, census_files) %>%      #TODO: change cbind() to left_join to correctly incorporate PR
-    mutate( URL = paste0( census_paths, census_files)) %>%  #      (e.g., 2024 has two files that need to be included so length of vector is 4 file df rows is only 3)
-    select( -census_paths, -census_files)
+  Census_URLs <- left_join( Census_URLs, 
+                            census_files,
+                            by = 'decennial_end') %>%
+    mutate( URL = paste0( census_paths, filename)) %>%
+    select( -census_paths, -filename)
   
   return( Census_URLs)
 }  # End of Function URL_Locator()
@@ -635,15 +695,11 @@ Census_CbsaPop <- function( yr = NA,
   CBSA_Table <- CBSA_Table %>%
     arrange( LSAD, CBSA_CODE, YEAR, FIPS)
   
-  Encoding( CBSA_Table$CBSA_NAME) <- "latin1"    # allows R to display non-English  
-  Encoding( CBSA_Table$COUNTY_NAME) <- "latin1"  # characters such as "~" over n
-  
-  
-  
+
   cbsa_names_by_decade <- CBSA_Table %>%               # CBSA Names can change slightly 
     filter( YEAR %in% cbsa_url_df$decennial_end) %>%   # from one decennial to the next. 
     distinct( CBSA_CODE, CBSA_NAME, YEAR)              # These two blocks and the for() 
-  # loop below apply the most current 
+                                             # loop below apply the most current 
   CBSA_Table <- CBSA_Table %>%               # CBSA Name to its corresponding 
     select( -CBSA_NAME)                      # CBSA Code.
   
@@ -791,7 +847,13 @@ Census_CbsaPop <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     CBSA_Table <- sf::st_as_sf( CBSA_Table,    # convert to simple feature class for plotting in leaflet
                                 sf_column_name = "geometry", 
-                                remove = FALSE)
+                                remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
+    
+    #st_transform( CBSA_Table, 4326)
+    
+    
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop()
@@ -885,11 +947,7 @@ Census_CbsaPop_Fips <- function( yr = NA,
   CBSA_Table <- CBSA_Table %>%
     arrange( LSAD, CBSA_CODE, YEAR, FIPS)
   
-  Encoding( CBSA_Table$CBSA_NAME) <- "latin1"    # allows R to display non-English  
-  Encoding( CBSA_Table$COUNTY_NAME) <- "latin1"  # characters such as "~" over n
-  
-  
-  
+
   cbsa_names_by_decade <- CBSA_Table %>%               # CBSA Names can change slightly 
     filter( YEAR %in% cbsa_url_df$decennial_end) %>%   # from one decennial to the next. 
     distinct( CBSA_CODE, CBSA_NAME, YEAR)              # These two blocks and the for() 
@@ -1041,7 +1099,9 @@ Census_CbsaPop_Fips <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     CBSA_Table <- sf::st_as_sf( CBSA_Table,    # convert to simple feature class for plotting in leaflet
                                 sf_column_name = "geometry", 
-                                remove = FALSE)
+                                remove = FALSE,
+                                st_crs(4326)
+    )
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop_Fips()
@@ -1163,10 +1223,7 @@ Census_DivPop_Cbsa <- function( yr = NA,
     distinct() %>%  # removal of duplicate records from left_join() of FIPS_list
     arrange( LSAD, CBSA_CODE, YEAR, MDIV_CODE)
   
-  Encoding( Div_Table$CBSA_NAME) <- "latin1"    # allows R to display non-English  
-  Encoding( Div_Table$MDIV_NAME) <- "latin1"    # characters such as "~" over n
-  
-  
+
   cbsa_names_by_decade <- Div_Table %>%                # CBSA Names can change slightly 
     filter( YEAR %in% cbsa_url_df$decennial_end) %>%   # from one decennial to the next.
     distinct( CBSA_CODE, CBSA_NAME, YEAR)              # These two blocks and the 
@@ -1343,7 +1400,9 @@ Census_DivPop_Cbsa <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
                                sf_column_name = "geometry", 
-                               remove = FALSE)
+                               remove = FALSE,
+                               st_crs(4326)
+    )
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Cbsa()
@@ -1463,10 +1522,6 @@ Census_DivPop_Fips <- function( yr = NA,
     distinct( CBSA_CODE, CBSA_NAME, MDIV_CODE, MDIV_NAME, YEAR, 
               MDIV_POP, FIPS, COUNTY_NAME) %>%
     arrange( MDIV_CODE, MDIV_NAME, YEAR, MDIV_POP, FIPS)
-  
-  
-  Encoding( Div_Table$MDIV_NAME) <- "latin1"    # allows R to display non-English  
-  Encoding( Div_Table$COUNTY_NAME) <- "latin1"  # characters such as "~" over n
   
 
   mdiv_names_by_decade <- Div_Table %>%                # Division Names can change slightly 
@@ -1600,7 +1655,9 @@ Census_DivPop_Fips <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
                                sf_column_name = "geometry", 
-                               remove = FALSE)
+                               remove = FALSE,
+                               st_crs(4326)
+    )
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Fips()
@@ -1673,7 +1730,6 @@ Census_CountyPop <- function( yr = NA,
             POPULATION, YEAR) %>%
     arrange( FIPS, YEAR)
   
-  Encoding( County_Table$COUNTY_NAME) <- "latin1"  # allows characters such as "~" over n
   
   colnames( County_Table) <- tolower( colnames( County_Table))
   
@@ -1784,7 +1840,9 @@ Census_CountyPop <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     County_Table <- sf::st_as_sf( County_Table,    # convert to simple feature class for plotting in leaflet
                                   sf_column_name = "geometry", 
-                                  remove = FALSE)
+                                  remove = FALSE,
+                                  st_crs(4326)
+    )
     return( County_Table)  # County Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CountyPop()
@@ -1961,7 +2019,9 @@ Census_StatePop <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est.
     State_Table <- sf::st_as_sf( State_Table,    # convert to simple feature class for plotting in leaflet
                                  sf_column_name = "geometry", 
-                                 remove = FALSE)
+                                 remove = FALSE,
+                                 st_crs(4326)
+    )
     return( State_Table)  # State Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_StatePop()
