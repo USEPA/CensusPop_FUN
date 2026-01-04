@@ -41,7 +41,7 @@ require('sf')
 
 
 print("Census_*() functions loaded to the Global Environment.")   
-print("Helper functions loaded as .helper_*() functions.")
+print("Helper functions loaded as .helper_*() functions are not visible in Rstudio Environment Pane.")
 print("`ls( all.names = TRUE)` displays all items in Global Environment.")
 
 .helper_download_tiger <- function( tiger_url, yr) {
@@ -323,8 +323,10 @@ URL_Locator <- function( yr = NA,
                                                               'cbsa_geo',
                                                               'mdiv_geo',
                                                               'county_geo',
-                                                              'state_geo'))
-  ) {                                      # 'file_type' must be one of these
+                                                              'state_geo')
+                                             ) # 'file_type' must be one of these
+       )
+  {
     stop ( "file_type must be one of 'cbsa_popest', 'st_cnty_popest', 
            'cbsa_geo', 'mdiv_geo', 'county_geo', 'state_geo'.")
   }
