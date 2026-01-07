@@ -159,7 +159,16 @@ leaflet( cbsas_2023 %>%
      Remove these comment lines if I-Frame does not work on Server -->
 ![Leaflet Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon](./image/Durham_CBSA_2023.png "2023 Durham NC CBSA")
 
+Same as above, but interactive using an html iframe:
 
+<iframe src="./html/Durham_CBSA_map.html" 
+        width="100%" 
+        height="520"
+        frameborder="0" 
+        style="border:0;" 
+        allowfullscreen="">
+</iframe>
+<p>Interactive Leaflet Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon</p>
 
 
 <br><br>
