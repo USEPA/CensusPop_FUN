@@ -463,3 +463,13 @@ Build `tribble()` copy of the AQS `states_and_counties.csv` code list file to
 use as backup / fall back if the AQS code list webpage is offline line when the 
 functions run.  Current script functions will error ungracefully if this webpage
 is not available.
+
+***TODO: Check for potential bug in URL_Locator():***
+New git branch:
+
+Unusually frequent reporting of:
+"http2 parsing issue detected, trying ftp2 as fallback..." 
+May have a false positive error tection occurring...
+
+
+

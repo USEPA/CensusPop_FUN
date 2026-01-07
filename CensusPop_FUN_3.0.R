@@ -1101,9 +1101,9 @@ Census_CbsaPop_Fips <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     CBSA_Table <- sf::st_as_sf( CBSA_Table,    # convert to simple feature class for plotting in leaflet
                                 sf_column_name = "geometry", 
-                                remove = FALSE,
-                                st_crs(4326)
-    )
+                                remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop_Fips()
@@ -1402,9 +1402,9 @@ Census_DivPop_Cbsa <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
                                sf_column_name = "geometry", 
-                               remove = FALSE,
-                               st_crs(4326)
-    )
+                               remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Cbsa()
@@ -1657,9 +1657,9 @@ Census_DivPop_Fips <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     Div_Table <- sf::st_as_sf( Div_Table,    # convert to simple feature class for plotting in leaflet
                                sf_column_name = "geometry", 
-                               remove = FALSE,
-                               st_crs(4326)
-    )
+                               remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Fips()
@@ -1842,9 +1842,9 @@ Census_CountyPop <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est. 
     County_Table <- sf::st_as_sf( County_Table,    # convert to simple feature class for plotting in leaflet
                                   sf_column_name = "geometry", 
-                                  remove = FALSE,
-                                  st_crs(4326)
-    )
+                                  remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
     return( County_Table)  # County Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CountyPop()
@@ -2021,9 +2021,9 @@ Census_StatePop <- function( yr = NA,
     } # end of for() loop that combines tiger geometry with Census Pop Est.
     State_Table <- sf::st_as_sf( State_Table,    # convert to simple feature class for plotting in leaflet
                                  sf_column_name = "geometry", 
-                                 remove = FALSE,
-                                 st_crs(4326)
-    )
+                                 remove = FALSE
+    ) %>%
+      sf::st_transform(4326)
     return( State_Table)  # State Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_StatePop()
