@@ -625,17 +625,29 @@ Census_CbsaPop <- function( yr = NA,
                               file_type = 'cbsa_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
+  
   
   
   first_datafile <- TRUE
@@ -877,17 +889,28 @@ Census_CbsaPop_Fips <- function( yr = NA,
                               file_type = 'cbsa_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
   
 
   first_datafile <- TRUE
@@ -1124,17 +1147,28 @@ Census_DivPop_Cbsa <- function( yr = NA,
                                      file_type = 'cbsa_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
   
   
   first_datafile <- TRUE
@@ -1425,17 +1459,28 @@ Census_DivPop_Fips <- function( yr = NA,
                               file_type = 'cbsa_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
   
   
   first_datafile <- TRUE
@@ -1680,17 +1725,28 @@ Census_CountyPop <- function( yr = NA,
                                 file_type = 'st_cnty_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
   
   
   first_datafile <- TRUE
@@ -1865,17 +1921,28 @@ Census_StatePop <- function( yr = NA,
                                 file_type = 'st_cnty_popest')
   
   # obtain EPA Regions from AQS Code List page
-  state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
-                           col_types = cols( .default = "c")
-  )
-  colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
-                                                       ' ', 
-                                                       '_')
-  )
-  state_region <- state_region %>%
-    mutate( region = epa_region) %>%
-    select( state_code, region) %>%
-    distinct()
+  if ( RCurl::url.exists( 
+    'https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv')) {
+    
+    # If() URL is available, Obtain State to Region Lookup Table via the AQS Code List webpage
+    
+    state_region <- read_csv('https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv',
+                             col_types = cols( .default = "c")
+    )
+    colnames( state_region) <- tolower( str_replace_all( colnames( state_region),
+                                                         ' ', 
+                                                         '_')
+    )
+    state_region <- state_region %>%
+      mutate( region = epa_region) %>%
+      select( state_code, region) %>%
+      distinct()
+    
+  } else {
+    # when the AQS Code List page is offline, use this static copy built from tribble()
+    print("AQS Code List tables appear to be offline. Using fallback static tribble() copy of State to EPA Region Lookup Table." )
+    state_region <- .state_region
+  }
   
   
   first_datafile <- TRUE
@@ -2027,3 +2094,70 @@ Census_StatePop <- function( yr = NA,
     return( State_Table)  # State Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_StatePop()
+
+
+
+# Fall-back State to Region Reference Table for when AQS Code List Page is offline
+.state_region <- tibble::tribble(
+  ~state_code, ~region,
+  "01",    "04",
+  "02",    "10",
+  "04",    "09",
+  "05",    "06",
+  "06",    "09",
+  "08",    "08",
+  "09",    "01",
+  "10",    "03",
+  "11",    "03",
+  "12",    "04",
+  "13",    "04",
+  "15",    "09",
+  "16",    "10",
+  "17",    "05",
+  "18",    "05",
+  "19",    "07",
+  "20",    "07",
+  "21",    "04",
+  "22",    "06",
+  "23",    "01",
+  "24",    "03",
+  "25",    "01",
+  "26",    "05",
+  "27",    "05",
+  "28",    "04",
+  "29",    "07",
+  "30",    "08",
+  "31",    "07",
+  "32",    "09",
+  "33",    "01",
+  "34",    "02",
+  "35",    "06",
+  "36",    "02",
+  "37",    "04",
+  "38",    "08",
+  "39",    "05",
+  "40",    "06",
+  "41",    "10",
+  "42",    "03",
+  "44",    "01",
+  "45",    "04",
+  "46",    "08",
+  "47",    "04",
+  "48",    "06",
+  "49",    "08",
+  "50",    "01",
+  "51",    "03",
+  "53",    "10",
+  "54",    "03",
+  "55",    "05",
+  "56",    "08",
+  "66",    "09",
+  "72",    "02",
+  "78",    "02",
+  "80",    "25",
+  "CC",    "25"
+)
+
+
+
+

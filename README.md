@@ -1,4 +1,4 @@
-# CensusPop_FUN()
+# CensusPop_FUN
 
 ## Census Population and TIGER Line Helpers (R)
 
@@ -154,13 +154,12 @@ leaflet( cbsas_2023 %>%
   )
 ```
 
-<!-- Do not render in Markdown 
-     (static .png map using leaflet) 
-     Remove these comment lines if I-Frame does not work on Server -->
+<!-- Cannot render in Markdown using Github (<iframe> not allowed)
+Markdown does not allow  much control of embedded images.  Using <html> tags below
 ![Leaflet Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon](./image/Durham_CBSA_2023.png "2023 Durham NC CBSA")
 
-Same as above, but interactive using an html iframe:
-
+<!-- Cannot render in Markdown using Github (<iframe> not allowed)
+     (static .png map from leaflet; using markdown syntax)
 <iframe src="./html/Durham_CBSA_map.html" 
         width="100%" 
         height="520"
@@ -168,8 +167,13 @@ Same as above, but interactive using an html iframe:
         style="border:0;" 
         allowfullscreen="">
 </iframe>
-<p>Interactive Leaflet Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon</p>
+<p>Interactive Leaflet Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon</p> -->
 
+
+<!-- Using <html> tags and not Markdown for positioning and sizing image below: -->
+<img src="./image/Durham_CBSA_2023.png" 
+     alt=" Map of the Raleigh-Durham NC area with the Durham CBSA highlighted in a polygon" 
+     style="float/: left; margin-left: auto; margin-right: auto; width: 60%;" />
 
 <br><br>
 
@@ -180,9 +184,10 @@ Same as above, but interactive using an html iframe:
 
 - Returns the year that the Census has published the most recent CBSA population 
 estimates.  When `Export_path = FALSE` the output is a numeric vector.
-- If `Export_path = TRUE`, a tibble/dataframe is returned containing both the year 
-of the most recently published Census CBSA population estimates and the URL for
-obtaining those population estimates. ***TODO: add more detail on columns***
+- If `Export_path = TRUE`, a tibble/dataframe is returned containing:
+  - the year of the most recently published Census CBSA population estimates,
+  - the URL for obtaining those population estimates, and 
+  - the start and end of the decennial periods.
 
 <br>
 
@@ -191,8 +196,10 @@ obtaining those population estimates. ***TODO: add more detail on columns***
 (always 2000). This function is little more than a "Hello World" function but provides 
 symmetry for the function `Census_CbsaPop_maxYear()`. When `Export_path = FALSE` 
 the output is a numeric vector.
-- If `Export_path = TRUE`, a tibble/dataframe is returned containing the year 2000
-and the URL for obtaining the CBSA population estimates for that year.
+- If `Export_path = TRUE`, a tibble/dataframe is returned containing:
+  - the year 2000,
+  - the URL for obtaining the earliest CBSA population estimates, and 
+  - the start and end of the decennial period.
 
 <br>
 
@@ -378,29 +385,24 @@ Behavior:
 The functions derive the EPA Regions Code from EPA's AQS code list table at:
 - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
 
-When CBSAs or Metro-Divisions cross Region boundaries region codes are 
-concatenated into single result in their respective fields: (e.g., `cbsa_regions`, 
+When CBSAs or Metro-Divisions cross Region boundaries, region codes are 
+concatenated into a single result in their respective fields: (e.g., `cbsa_regions`, 
 `mdiv_regions`).
 
-If the AQS Code List webpage is unavailable, scripts will fail and result in an
-error condition without fallback options. 
-***TODO: Add routines for testing connectivity of AQS code list page and either 
-exit gracefully on failure or performing data processing without Region Codes.
+If the AQS Code List webpage is unavailable, scripts will fallback to static
+tribble() look up table for relating states to EPA Regions.  The static reference 
+table is loaded to the environment as `.state_region`.
 
 ### Network Resilience and Timeouts
 
 Downloads are wrapped with:
+
 - `R.utils::withTimeout()` to avoid hanging requests
-- Fallbacks among Census servers:
+- Fall-backs for Census servers:
   - Primary: `https://www2.census.gov`
   - Fallbacks: `ftp://ftp2.census.gov` -> `ftp://ftp.census.gov`
 - Special handling for a rare parsing bug where response looks like HTML:
   - Retries via `ftp2` before failing
-- ***Note:*** functions have no fall backs for EPA's AQS Code List webpage and 
-will fail ungracefully if file 
-`https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv`
-cannot be downloaded.
-  - ***Branch is in development for 
 
 Adjustable timeouts:
 - `http_timeout` (default ~60s in most calls)
@@ -454,31 +456,20 @@ Issues and pull requests are welcome. When contributing:
 Project license is MIT. Ensure your organization’s policies allow for 
 using and contributing to projects using MIT Licenses.
 
-
+<br><br>
 # <font color="green">TODO Notes:</font>
 ***TODO: URL_Locator():***
 New git branch:
 
-*Use web scraping to obtain Census paths*.  Current procedure relies on the 
+- *Use web scraping to obtain Census paths*.  Current procedure relies on the 
 ftp server for the paths.  I noticed the ftp server can be down when the http 
 server is operational.  Re-write function `URL_Locator()` to use ftp path and file 
 detection for ftp downloads and use http web scraping when obtain directory and
 file paths using http. 
 
-***TODO: AQS Code List webpage:***
-New git branch:
+Hold on this until Census http: server is fully operational.  2020-2024 CBSAs 
+appear to have a bug at the moment (1.8.2026)
 
-Build `tribble()` copy of the AQS `states_and_counties.csv` code list file to 
-use as backup / fall back if the AQS code list webpage is offline line when the 
-functions run.  Current script functions will error ungracefully if this webpage
-is not available.
-
-***TODO: Check for potential bug in URL_Locator():***
-New git branch:
-
-Unusually frequent reporting of:
-"http2 parsing issue detected, trying ftp2 as fallback..." 
-May have a false positive error tection occurring...
 
 
 
