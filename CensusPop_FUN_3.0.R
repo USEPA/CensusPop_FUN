@@ -40,10 +40,6 @@ require('RCurl')
 require('sf')
 
 
-print("Census_*() functions loaded to the Global Environment.")   
-print("Helper functions loaded as .helper_*() functions are not visible in Rstudio Environment Pane.")
-print("`ls( all.names = TRUE)` displays all items in Global Environment.")
-
 .helper_download_tiger <- function( tiger_url, yr) {
   
   # Setting maximum Timeouts for downloads  
@@ -2159,5 +2155,7 @@ Census_StatePop <- function( yr = NA,
 )
 
 
-
+print("Census_*() functions loaded to the Global Environment.")   
+print("Helper functions loaded as .helper_*() functions are not visible in Rstudio Environment Pane.")
+print("`ls( all.names = TRUE)` displays all items in Global Environment.")
 
