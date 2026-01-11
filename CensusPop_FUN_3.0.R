@@ -6,8 +6,8 @@
 # 919-541-4804
 
 # Note:
-# Census population estimates for Puerto Rico (PR) not available at:
-# ftp://ftp2.census.gov/programs-surveys/popest/datasets/ except for the 2020 decennial
+# Census CBSA population estimates for Puerto Rico (PR) are only available for 
+# the 2020 decennial. ( ftp://ftp2.census.gov/programs-surveys/popest/datasets/ )  
 
 
 .helper_check_and_install <- function( package_name) {  # Detect if Package is present and install it if it's not present
@@ -28,6 +28,7 @@
 .helper_check_and_install('readr')
 .helper_check_and_install('RCurl')
 .helper_check_and_install('sf')
+.helper_check_and_install('rvest')
 
 require('R.utils')
 require('tidyr')
@@ -38,6 +39,7 @@ require('stringr')
 require('readr')
 require('RCurl')
 require('sf')
+require('rvest')
 
 
 .helper_download_tiger <- function( tiger_url, yr) {
@@ -274,18 +276,20 @@ require('sf')
 
 URL_Locator <- function( yr = NA,
                          all_years = FALSE, 
-# No inputs for all arguments yields a single URL for most current CBSA Pop Est
+                         # No inputs for all arguments yields a single URL for most current CBSA Pop Est
                          file_type = c('cbsa_popest',      
                                        'st_cnty_popest',   # 'file_type' must be
                                        'cbsa_geo',         #  one of these
                                        'mdiv_geo',
                                        'county_geo',
-                                       'state_geo')) {
+                                       'state_geo'),
+                         http_timeout = 60) {
+  
   latest_year <- FALSE
   
   if ( any( is.na( yr)) | any( is.null( yr)) ) {  
     yr <- NA                 # evaluate vector, if any element of vector is "NA"
-                             # then assign as single NA value to `yr`
+    # then assign as single NA value to `yr`
   }
   if ( !all_years & any( is.na( yr))) { # if `yr=` and `all_years=` inputs are not 
     latest_year <- TRUE # provided, only return most recent census CBSA pop data
@@ -298,9 +302,17 @@ URL_Locator <- function( yr = NA,
     file_type = 'cbsa_popest'
   } 
   
-  ftp_popest_url <- 'ftp://ftp2.census.gov/programs-surveys/popest/datasets/'  
-  ftp_tiger_url  <- 'ftp://ftp2.census.gov/geo/tiger/'
-
+  if ( file_type %in% c('cbsa_popest', 'st_cnty_popest')) {
+    www2_url <- 'https://www2.census.gov/programs-surveys/popest/datasets/'
+    www_url <- 'https://www.census.gov/programs-surveys/popest/datasets/' 
+    ftp2_url <- 'ftp://ftp2.census.gov/programs-surveys/popest/datasets/'
+    ftp_url <- 'ftp://ftp.census.gov/programs-surveys/popest/datasets/' 
+  } else {
+    www2_url <- 'https://www2.census.gov/geo/tiger/'
+    www_url <- 'https://www.census.gov/geo/tiger/'
+    ftp2_url <- 'ftp://ftp2.census.gov/geo/tiger/'
+    ftp_url <- 'ftp://ftp.census.gov/geo/tiger/'
+  }
   
   # Sanitizing Inputs.  Stop Function if validation fails
   if ( !is.logical( all_years) | length( all_years ) > 1 ) {
@@ -319,52 +331,94 @@ URL_Locator <- function( yr = NA,
                                                               'cbsa_geo',
                                                               'mdiv_geo',
                                                               'county_geo',
-                                                              'state_geo')
-                                             ) # 'file_type' must be one of these
-       )
-  {
+                                                              'state_geo')) # 'file_type' must be one of these
+  ){
     stop ( "file_type must be one of 'cbsa_popest', 'st_cnty_popest', 
            'cbsa_geo', 'mdiv_geo', 'county_geo', 'state_geo'.")
   }
   
-  # Validating URL connection for Population Estimate downloads
-  if ( file_type %in% c('cbsa_popest', 'st_cnty_popest')) {
-    if ( RCurl::url.exists( ftp_popest_url) ) {
-      folders <- getURL( ftp_popest_url, dirlistonly = TRUE)
-      folders <- unlist( strsplit( folders, "\\r*\\n"))
-    } else {
-      print( paste0( "Unable to connect to: ", ftp_popest_url))
-      ftp_popest_url <- 'ftp://ftp.census.gov/programs-surveys/popest/datasets/'
-      print( paste0( "Switching to backup server: ",  ftp_popest_url))
-      if ( RCurl::url.exists( ftp_popest_url) ) {
-        folders <- getURL( ftp_popest_url, dirlistonly = TRUE)
-        folders <- unlist( strsplit( folders, "\\r*\\n"))
-      } else {
-        stop( "Unable to connect to Census Population Estimate Servers")
-      }
-    }
-  }
+  # initialize connection testing to FALSE
+  http_con_success <- FALSE
+  ftp2_con_success <- FALSE
+  ftp_con_success <- FALSE
   
-  # Validating URL connection for Tiger Line Geometry downloads
-  if ( file_type %in% c('cbsa_geo', 'mdiv_geo', 'county_geo', 'state_geo')) {
-    if ( RCurl::url.exists( ftp_tiger_url) ) {
-      folders <- getURL( ftp_tiger_url, dirlistonly = TRUE)
-      folders <- unlist( strsplit( folders, "\\r*\\n"))
-    } else {
-      print( paste0( "Unable to connect to: ", ftp_tiger_url))
-      ftp_tiger_url <- 'ftp://ftp.census.gov/geo/tiger/'
-      print( paste0( "Switching to backup server: ",  ftp_tiger_url))
-      if ( RCurl::url.exists( ftp_tiger_url) ) {
-        folders <- getURL( ftp_tiger_url, dirlistonly = TRUE)
-        folders <- unlist( strsplit( folders, "\\r*\\n"))
-      } else {
-        stop( "Unable to connect to Census Tiger Line Servers")
-      }
-    }
+  http_con_success <- # Validating that base http: URL connection is working; and if it is, then use it.
+    try({ R.utils::withTimeout( RCurl::url.exists( www2_url),
+                                timeout = http_timeout)
+    }, silent = TRUE)
+  
+  if ( http_con_success == "try-error") {
+    http_con_success <- FALSE
   }
   
   
-  # Identifying folders that group the data into yearly/decennial ranges
+  folders <- NA
+  if ( http_con_success ) {  # if http: connection is working build the base URL using 'www2_url'
+    
+    webpage <- try({ R.utils::withTimeout( read_html( www2_url),
+                                           timeout = http_timeout)
+    }, silent = TRUE)
+    
+    if ( any(webpage == "try-error")) {
+      print( paste( www2_url, 
+                    "is operational but response wait time of",
+                    http_timeout,
+                    "exceeded."))
+      http_con_success <- FALSE
+      folders <- NA
+      folders
+    } else {
+      
+      folders <- webpage %>%
+        html_nodes("a") %>%
+        html_attr("href")
+      folders
+      
+      if ( file_type %in% c('cbsa_popest', 'st_cnty_popest')) {
+        index <- which( str_starts( folders, 
+                                    "https:|/programs", 
+                                    negate = TRUE)
+        )
+      } else { 
+        index <- which( str_starts( folders,
+                                    "TIGER2|TIGER3", 
+                                    negate = FALSE)
+        )
+      }
+      folders <- folders[ index]
+      folders
+    }   # END of `http_con_success` condition for building base URL using 'www2_url'
+  } else if ( !http_con_success | is.na( folders) | length( folders) == 0) {
+    # fall-back to ftp2 when www2 server cannot be used
+    print( paste0( "Unable to connect to: ", www2_url))
+    print("falling back to ftp server connection.")
+    # Validating URL connection for Population Estimate downloads via FTP
+    if ( RCurl::url.exists( ftp2_url) ) {
+      folders <- getURL( ftp2_url, dirlistonly = TRUE)
+      folders <- unlist( strsplit( folders, "\\r*\\n"))
+      ftp2_con_success <- TRUE
+    } else {
+      print( paste0( "Unable to connect to: ", ftp2_url))
+      ftp2_con_success <- FALSE
+      print( paste0( "Switching to backup server: ",  ftp_url))
+      if ( RCurl::url.exists( ftp_url) ) {
+        folders <- getURL( ftp_url, dirlistonly = TRUE)
+        folders <- unlist( strsplit( folders, "\\r*\\n"))
+        ftp_con_success <- TRUE
+      } else {
+        ftp_con_success <- FALSE
+        stop( "Error in building base URL in URL_Locator() using ftp2 & ftp")
+      }
+    }
+  } else {
+    stop( "Error in building base URL in URL_Locator() using www2, ftp2, and ftp.")
+  }
+  
+  
+  # This Section completes the building of the remainder of the paths.
+  #  (This section does not require either http: or ftp: calls)
+  #
+  # Identifying folders that group the data into yearly/decennial ranges.
   for ( test_year in 
         seq( year( Sys.Date()),                     # year at moment of query
              trunc( year( Sys.Date())/10, 1) * 10,  # most recent decennial
@@ -385,8 +439,7 @@ URL_Locator <- function( yr = NA,
   
   if ( all_years ) {
     if ( !(any( is.na( yr)) | any( is.null( yr))) ) {
-      print("`all_years= TRUE`.  
-            `yr=` input will be ignored and URLs for all years from 2000 to present processed.")
+      print("`all_years= TRUE`; `yr=` input will be ignored and URLs for all years from 2000 to present processed.")
     } else {
       if ( file_type %in% c('cbsa_popest', 'st_cnty_popest')) {
         print("URLs for all years of population estimates from 2000 to present processed.")
@@ -410,7 +463,7 @@ URL_Locator <- function( yr = NA,
     yr <- census_rev_yr
     print( paste( "Processing URLs for single year:", yr))
   }
-    
+  
   
   decennial_begin <- seq( trunc( year( Sys.Date())/10, 1) * 10, 2000, by = -10)
   decennial_begin        
@@ -424,8 +477,8 @@ URL_Locator <- function( yr = NA,
   
   SelectingYearRanges <- tibble( decennial_begin, decennial_end, 
                                  decade_block, census_rev_yr)
+  SelectingYearRanges
   
-
   if ( latest_year) {
     SelectingYearRanges <- SelectingYearRanges %>%
       filter( between( census_rev_yr, decennial_begin, decennial_end)) 
@@ -436,10 +489,10 @@ URL_Locator <- function( yr = NA,
       SelectingYearRanges <- SelectingYearRanges %>%
         mutate( test_year = requested_years) %>%
         mutate( query_decade = if_else( between( test_year, 
-                                          decennial_begin, 
-                                          decennial_end),
-                                          'Y',
-                                          query_decade)
+                                                 decennial_begin, 
+                                                 decennial_end),
+                                        'Y',
+                                        query_decade)
         ) %>%
         select( -test_year) 
     }
@@ -449,75 +502,237 @@ URL_Locator <- function( yr = NA,
   }
   
   if ( file_type == 'cbsa_popest') {
-    Census_URLs <- SelectingYearRanges %>%
-      mutate( census_paths = paste0( ftp_popest_url, 
-                                     decade_block, '/',
-                                     'metro/totals/',
-                                     '')
-      )
+    if ( http_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( www2_url, 
+                                       decade_block, '/',
+                                       'metro/totals/',
+                                       '')
+        )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( ftp2_url, 
+                                       decade_block, '/',
+                                       'metro/totals/',
+                                       '')
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( ftp_url, 
+                                       decade_block, '/',
+                                       'metro/totals/',
+                                       '')
+        )
+    } else {
+      stop( "Error in building base cbsa_popest URL in URL_Locator()")
+    }
+    
   } else if ( file_type == 'st_cnty_popest') {
-    Census_URLs <- SelectingYearRanges %>%
-      mutate( census_paths = paste0( ftp_popest_url, 
-                                     decade_block, '/',
-                                     'counties/totals/',
-                                     '')
-      )
+    if ( http_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( www2_url, 
+                                       decade_block, '/',
+                                       'counties/totals/',
+                                       '')
+        )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( ftp2_url, 
+                                       decade_block, '/',
+                                       'counties/totals/',
+                                       '')
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = paste0( ftp_url, 
+                                       decade_block, '/',
+                                       'counties/totals/',
+                                       '')
+        )
+    } else {
+      stop( "Error in building base st_cnty_popest URL in URL_Locator()")
+    } 
+    
   } else if ( file_type == 'cbsa_geo') {
-    Census_URLs <- SelectingYearRanges %>%
-      mutate( census_paths = if_else( decennial_end == 2009,
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/'),
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/',
-                                              'CBSA/'))
-      )
-  } else if ( file_type == 'mdiv_geo') {
+    if ( http_con_success) {
       Census_URLs <- SelectingYearRanges %>%
         mutate( census_paths = if_else( decennial_end == 2009,
-                                        paste0( ftp_tiger_url, 
+                                        paste0( www2_url, 
                                                 'TIGER', decennial_end, '/'),
-                                        paste0( ftp_tiger_url, 
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'CBSA/'))
+        )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'CBSA/'))
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'CBSA/'))
+        )
+    } else {
+      stop( "Error in building base cbsa_geo URL in URL_Locator()")
+    } 
+    
+  } else if ( file_type == 'mdiv_geo') {
+    if ( http_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( www2_url, 
                                                 'TIGER', decennial_end, '/',
                                                 'METDIV/'))
         )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'METDIV/'))
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'METDIV/'))
+        )
+    } else {
+      stop( "Error in building base mdiv_geo URL in URL_Locator()")
+    }
+    
   } else if ( file_type == 'county_geo') {
-    Census_URLs <- SelectingYearRanges %>%
-      mutate( census_paths = if_else( decennial_end == 2009,
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/'),
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/',
-                                              'COUNTY/'))
-      )
+    if ( http_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'COUNTY/'))
+        )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'COUNTY/'))
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'COUNTY/'))
+        )
+    } else {
+      stop( "Error in building base county_geo URL in URL_Locator()")
+    }
+    
   } else if ( file_type == 'state_geo') {
-    Census_URLs <- SelectingYearRanges %>%
-      mutate( census_paths = if_else( decennial_end == 2009,
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/'),
-                                      paste0( ftp_tiger_url, 
-                                              'TIGER', decennial_end, '/',
-                                              'STATE/'))
-      )
+    if ( http_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( www2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'STATE/'))
+        )
+    } else if ( ftp2_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp2_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'STATE/'))
+        )
+    } else if ( ftp_con_success) {
+      Census_URLs <- SelectingYearRanges %>%
+        mutate( census_paths = if_else( decennial_end == 2009,
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/'),
+                                        paste0( ftp_url, 
+                                                'TIGER', decennial_end, '/',
+                                                'STATE/'))
+        )
+    } else {
+      stop( "Error in building base state_geo URL in URL_Locator()")
+    }
+    
   } else {
     stop( paste0( "Error in URL_Locator(), `file_type= ", 
-                  file_type,"` is not a valid selection."))
+                  file_type,"`."))
   }
-
+  
   
   
   for ( decennial_row in 1:nrow( Census_URLs)) {
     
     path <- Census_URLs$census_paths[ decennial_row]
     
-    folder_files <- getURL(path, dirlistonly = TRUE)
-    folder_files <- unlist(strsplit(folder_files, "\\r*\\n"))
+    folder_files <- NA
+    if ( http_con_success & str_starts( path, 'https:')) {  # if http: connection is working 
+      # find files in www directory
+      folder_files <- try({ R.utils::withTimeout( read_html( path),
+                                                  timeout = http_timeout)
+      }, silent = TRUE)
+      
+      if ( any(folder_files == "try-error")) {
+        print( paste( path, 
+                      "is operational but response wait time of",
+                      http_timeout,
+                      "exceeded."))
+        http_con_success <- FALSE
+        folders <- NA
+        folders
+      } else {  # http: connection was not successful, so obtain file paths using ftp
+        
+        folder_files <- folder_files %>%
+          html_nodes("a") %>%
+          html_attr("href")
+        folder_files
+      }
+    } else {
+      
+      if ( str_starts( path, 'https:')) {  # ensuring path string is correctly formatted for ftp
+        path <- str_replace( path, 'https', 'ftp')
+        path <- str_replace( path, 'www2', 'ftp2')
+      }
+      folder_files <- getURL(path, dirlistonly = TRUE)
+      folder_files <- unlist(strsplit(folder_files, "\\r*\\n"))
+      
+    }
     
+    
+    # Build index of relevant files based on 'file_type'
     if ( file_type == 'cbsa_popest' ) {
       index <- which( str_starts( folder_files, 'cbsa-est') & 
                         str_ends( folder_files, '.csv'))
       
       index_prc <- which( str_starts( folder_files, 'prc-cbsa-est') &  # include PR when available
-                          str_ends( folder_files, '.csv'))
+                            str_ends( folder_files, '.csv'))
       
       index <- sort( unique( c( index, index_prc)))
       
@@ -557,7 +772,7 @@ URL_Locator <- function( yr = NA,
                                          filename = folder_files[ index])
       )
     }
-  }
+  }  # End of for() loop to process directory tree
   
   # Test data processing above for census_files to check for missing URLs.  
   if ( any( is.na( census_files)) | any( is.null( census_files))) {
