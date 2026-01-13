@@ -58,7 +58,7 @@ CRAN packages:
 - sf
 
 
-System libraries (for `sf`) ***TODO: check on the veracity of this AI guidance***
+System libraries (for `sf`)
 
 - GDAL, GEOS, PROJ
   - macOS: install via Homebrew (e.g., `brew install gdal geos proj`)
@@ -456,19 +456,6 @@ Issues and pull requests are welcome. When contributing:
 Project license is MIT. Ensure your organization’s policies allow for 
 using and contributing to projects using MIT Licenses.
 
-<br><br>
-# <font color="green">TODO Notes:</font>
-***TODO: URL_Locator():***
-New git branch:
-
-- *Use web scraping to obtain Census paths*.  Current procedure relies on the 
-ftp server for the paths.  I noticed the ftp server can be down when the http 
-server is operational.  Re-write function `URL_Locator()` to use ftp path and file 
-detection for ftp downloads and use http web scraping when obtain directory and
-file paths using http. 
-
-Hold on this until Census http: server is fully operational.  2020-2024 CBSAs 
-appear to have a bug at the moment (1.8.2026)
 
 
 
