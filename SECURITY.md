@@ -8,4 +8,4 @@ To report a vulnerability, email [your-team-security-contact@epa.gov] with:
 - Any relevant logs or screenshots
 
 We will acknowledge receipt within 5 business days and work to remediate and 
-disclose responsibly.
+disclose responsibly. 
