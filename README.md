@@ -451,11 +451,32 @@ Issues and pull requests are welcome. When contributing:
 - Add unit tests where feasible (mock URLs or small local fixtures)
 - Document any new arguments or behaviors
 
-### License
+## License and Notices
 
-Project license is MIT. Ensure your organization’s policies allow for 
-using and contributing to projects using MIT Licenses.
+Except where otherwise noted, portions of this project were authored by U.S. 
+Government employees in the course of their official duties and are in the public 
+domain under 17 U.S.C. § 105.
 
+To facilitate reuse and contributions, this repository is distributed under the 
+MIT License. See the LICENSE file for the full text. Contributions from non‑federal 
+participants are accepted under the terms of the MIT License.
+
+### Disclaimer
+- The United States Environmental Protection Agency (EPA) provides this software 
+  as a public service on an “as is” basis without warranty of any kind, express 
+  or implied, including but not limited to the warranties of merchantability and 
+  fitness for a particular purpose. EPA and the U.S. Government shall not be 
+  liable for any claims, damages, or other liability, whether in an action of 
+  contract, tort, or otherwise, arising from, out of, or in connection with the 
+  software or the use or other dealings in the software.
+- Reference herein to any specific commercial product, process, or service by 
+  trade name, trademark, manufacturer, or otherwise does not constitute or imply 
+  its endorsement, recommendation, or favoring by EPA.
+- External links to non‑EPA websites are provided for convenience and do not 
+  constitute endorsement. EPA is not responsible for the content of external sites.
+
+If you discover a security issue, please do not open a public GitHub issue. 
+Instead, follow the process described in SECURITY.md.
 
 
 
