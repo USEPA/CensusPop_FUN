@@ -278,7 +278,6 @@ helper_Server_Optimizer <- function( FUN,
 
 
 
-# TODO: developing and testing new URL_Locator()
 URL_Locator <- function( yr = NA,
                          all_years = FALSE,
                          file_type = c("cbsa", "county", "mdiv"),
@@ -361,30 +360,46 @@ URL_Locator <- function( yr = NA,
     items
   }
   
-  ftp_dir_exists <- function(url) {
-    length(ftp_dir_listing(url)) > 0
+  ftp_dir_exists <- function( url) {
+    length( ftp_dir_listing( url)) > 0
   }
   
   # ---- helper: choose filename inside a resolved directory ----
-  pick_filename <- function(files, y) {
+  pick_filename <- function( files, y) {
     if (!length(files)) return(NA_character_)
     
     if (file_type == "cbsa" && data_type == "pop") {
-      final_release <- grep(paste0("^cbsa-est", y, "-alldata\\.csv$"), files, value = TRUE)
-      if (length(final_release)) return(final_release[[1]])
+      # TODO: PR modify here for PR
+      # final_release <- grep(paste0("^cbsa-est", y, "-alldata\\.csv$"), files, value = TRUE) 
+      final_release <- 
+        grep( paste0("^cbsa-est", y, "-alldata\\.csv$|^prc-cbsa-est", y, "-alldata\\.csv$"),
+              files, 
+              value = TRUE
+        )
+        
+      # if (length(final_release)) return(final_release[[1]])
+      # if ( length(final_release)) return( final_release)
       
-      prelim_release <- grep(paste0("^cbsa-est", y, "\\.csv$"), files, value = TRUE)
-      if (length(prelim_release)) return(prelim_release[[1]])
+      # TODO: PR modify here for PR
+      # prelim_release <- grep(paste0("^cbsa-est", y, "\\.csv$"), files, value = TRUE)
+      prelim_release <- 
+        grep( paste0("^cbsa-est", y, "\\.csv$|^prc-cbsa-est", y, "\\.csv$"),
+              files, 
+              value = TRUE
+        )
+      # if (length( prelim_release)) return( prelim_release[[1]])
+      # if (length( prelim_release)) return( prelim_release)
+      releases <- c( final_release, prelim_release)
+      if (length( releases)) return( releases)     # Note: if the Census places a cbsa-estYYYY-alldata.csv and cbsa-estYYYY.csv in the same vintage folder this logic is going to break.
     }
     
     if (file_type == "county" && data_type == "pop") {
+      # TODO: PR modify here for PR
       final_release <- grep(paste0("^co-est", y, "-alldata\\.csv$"), files, value = TRUE)
       if (length(final_release)) return(final_release[[1]])
       
-      # NOTE: your prior code duplicated the same pattern for "prelim";
-      # leaving as-is but harmless. If you later discover true prelim names differ,
-      # update this regex.
-      prelim_release <- grep(paste0("^co-est", y, "-alldata\\.csv$"), files, value = TRUE)
+      # TODO: PR modify here for PR
+      prelim_release <- grep(paste0("^co-est", y, "\\.csv$"), files, value = TRUE)
       if (length(prelim_release)) return(prelim_release[[1]])
     }
     
@@ -470,9 +485,9 @@ URL_Locator <- function( yr = NA,
       }
       
       files <- ftp_dir_listing(dir_url)
-      fn <- pick_filename(files, y)
+      fns <- pick_filename(files, y)
       
-      if (is.na(fn)) {
+      if ( all(is.na(fns))) {
         if (!quiet) message("No matching file in ", dir_url, " for year ", y, "; decrementing...")
         y <- y - 1
         next
@@ -482,20 +497,22 @@ URL_Locator <- function( yr = NA,
         message("Requested year ", req_y, " resolved to ", y, " (", file_type, ", ", data_type, ")")
       }
       
-      # decennial helpers (useful for later redevelopment; harmless now)
+      # ---- decennial helpers ----
       dec_begin <- (y %/% 10) * 10
       dec_end   <- dec_begin + 9
       
-      if ( dec_end > y) dec_end <- y  # defining decennial end in the current 
-                                      # decade to be the latest census revision year
-      u <- paste0(dir_url, fn)
+      if ( dec_end > y) {   # redefining decennial end in the current decade
+        dec_end <- y        # to be equal to the latest census revision year 
+      }                     # (decennial is not complete at this point in the decade)
+                                      
+      u <- paste0(dir_url, fns)
       
       return(data.frame(
         requested_year = req_y,
         resolved_year  = y,
         vintage_folder = paste0(vintage_folder, ifelse(data_type == "pop", "/", "/")),
         dir_url        = dir_url,
-        filename       = fn,
+        filename       = fns,
         url            = u,
         URL            = u,          # compatibility alias for downstream code expecting $URL
         decennial_begin = dec_begin,
@@ -727,9 +744,6 @@ Census_CbsaPop <- function( yr = NA,
     CBSA_Table <- CBSA_Table
   }
   if ( any( is.na( yr)) & !all_years ) {
-    message( paste0("Only Census Population Estimates for CY-", 
-                  unique( cbsa_url_df$census_rev_yr),
-                  " returned."))
     CBSA_Table <- CBSA_Table %>%
       filter( year %in% unique( cbsa_url_df$census_rev_yr))
   }
@@ -739,6 +753,9 @@ Census_CbsaPop <- function( yr = NA,
   }
   
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned.  Geometry not included."))
     return( CBSA_Table)   # CBSA Pop. Est. Table without Geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "cbsa",
@@ -823,10 +840,10 @@ Census_CbsaPop <- function( yr = NA,
                                 remove = FALSE
     ) %>%
       sf::st_transform(4326)
-    
-    #st_transform( CBSA_Table, 4326)
-    
-    
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned with geometry included."))
+
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop()
@@ -994,9 +1011,6 @@ Census_CbsaPop_Fips <- function( yr = NA,
     CBSA_Table <- CBSA_Table
   }
   if ( any( is.na( yr)) & !all_years ) {
-    message( paste0("Only Census Population Estimates for CY-", 
-                  unique( cbsa_url_df$census_rev_yr),
-                  " returned."))
     CBSA_Table <- CBSA_Table %>%
       filter( year %in% unique( cbsa_url_df$census_rev_yr))
   }
@@ -1006,6 +1020,9 @@ Census_CbsaPop_Fips <- function( yr = NA,
   }
   
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned. Geometry not included."))
     return( CBSA_Table)   # CBSA Pop. Est. Table without Geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "cbsa",
@@ -1090,6 +1107,9 @@ Census_CbsaPop_Fips <- function( yr = NA,
                                 remove = FALSE
     ) %>%
       sf::st_transform(4326)
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned with geometry included."))
     return( CBSA_Table)  # CBSA Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CbsaPop_Fips()
@@ -1309,9 +1329,6 @@ Census_DivPop_Cbsa <- function( yr = NA,
     Div_Table <- Div_Table
   }
   if ( any( is.na( yr)) & !all_years ) {
-    message( paste0("Only Census Population Estimates for CY-", 
-                  unique( cbsa_url_df$census_rev_yr),
-                  " returned."))
     Div_Table <- Div_Table %>%
       filter( year %in% unique( cbsa_url_df$census_rev_yr))
   }
@@ -1322,6 +1339,9 @@ Census_DivPop_Cbsa <- function( yr = NA,
   
   
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned. Geometry not included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table without Geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "mdiv",
@@ -1406,6 +1426,9 @@ Census_DivPop_Cbsa <- function( yr = NA,
                                remove = FALSE
     ) %>%
       sf::st_transform(4326)
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned with geometry included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Cbsa()
@@ -1592,6 +1615,9 @@ Census_DivPop_Fips <- function( yr = NA,
   
   
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned. Geometry not included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table without Geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "mdiv",
@@ -1676,6 +1702,9 @@ Census_DivPop_Fips <- function( yr = NA,
                                remove = FALSE
     ) %>%
       sf::st_transform(4326)
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( cbsa_url_df$census_rev_yr),
+                    " returned with geometry included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_DivPop_Fips()
@@ -1777,9 +1806,6 @@ Census_CountyPop <- function( yr = NA,
     County_Table <- County_Table
   }
   if ( any( is.na( yr)) & !all_years ) {
-    message( paste0("Only Census Population Estimates for CY-", 
-                  unique( county_url_df$census_rev_yr),
-                  " returned."))
     County_Table <- County_Table %>%
       filter( year %in% unique( county_url_df$census_rev_yr))
   }
@@ -1790,6 +1816,9 @@ Census_CountyPop <- function( yr = NA,
   
   
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( county_url_df$census_rev_yr),
+                    " returned. Geometry not included."))
     return( County_Table)   # County Pop. Est. Table without geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "county",
@@ -1876,6 +1905,9 @@ Census_CountyPop <- function( yr = NA,
                                   remove = FALSE
     ) %>%
       sf::st_transform(4326)
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( county_url_df$census_rev_yr),
+                    " returned with geometry included."))
     return( County_Table)  # County Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_CountyPop()
@@ -1973,9 +2005,6 @@ Census_StatePop <- function( yr = NA,
     State_Table <- State_Table
   }
   if ( any( is.na( yr)) & !all_years ) {
-    message( paste0("Only Census Population Estimates for CY-", 
-                  unique( county_url_df$census_rev_yr),
-                  " returned."))
     State_Table <- State_Table %>%
       filter( year %in% unique( county_url_df$census_rev_yr))
   }
@@ -1984,8 +2013,10 @@ Census_StatePop <- function( yr = NA,
       filter( year %in% yr) 
   }
 
-  
   if ( !incl_geo) {
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( county_url_df$census_rev_yr),
+                    " returned. Geometry not included."))
     return( State_Table)  # State Pop. Est. Table without geometry
   } else {
     tiger_url_df <- URL_Locator( file_type = "county",
@@ -2070,6 +2101,9 @@ Census_StatePop <- function( yr = NA,
                                  remove = FALSE
     ) %>%
       sf::st_transform(4326)
+    message( paste0("Census Population Estimates for CY-", 
+                    unique( county_url_df$census_rev_yr),
+                    " returned with geometry included."))
     return( State_Table)  # State Pop. Est. Table with Geometry Included
   }
 }  # End of Function Census_StatePop()
