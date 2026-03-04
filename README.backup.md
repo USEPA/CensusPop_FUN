@@ -6,14 +6,13 @@ This repository provides a set of R functions to discover, download, and reshape
 U.S. Census Population Estimates for the following Legal/Statistical Area 
 Descriptions (LSAD):
 
-- CBSA, 
-- Metro Divisions, 
-- Counties, and
-- States. 
+- Core-Based Statistical Areas (CBSAs)
+- Metropolitan Divisions
+- Counties
+- States
 
-Data retrieval is optimized to download from multiple census servers (www2, ftp2, 
-ftp) with timeouts and fallbacks for performance and reliability.  The population 
-estimate results for the LSADs include a column for the associated EPA region(s).
+The functions return **tidy tibbles**, with optional `sf` geometry columns for  
+mapping and spatial analysis. Data retrieval is optimized to download from multiple census servers (www2, ftp2, ftp) with timeouts and fallbacks for performance and reliability.  The population estimate results for the LSADs include a column for the associated EPA region(s).
 
 The core functions return tidy tibbles, with optional TIGER/Line `geometry` columns 
 that are used by the `sf::` package.  When the `geometry` columns 
@@ -22,54 +21,62 @@ appropriate decennial periods of the annual population estimates.  The tibbles
 are also "simple feature" `sf` class objects for direct plotting in the `leaflet` 
 package.
 
+---
+
 ### Features
 
 - Discover Census data URLs for:
-
   - CBSA population estimates
-  - Metro-Division population estimates
-  - State & County population estimates
-  - TIGER/Line shapefiles for CBSAs, Metro-Divisions, Counties, and States
-- Download and parse population estimates from 2000 through the latest available 
-year
-- Attach geometry from TIGER/Line shapefiles by matching decennial periods to 
-appropriate annual population estimates
-- Resilient network layer:
-  - Chooses faster `https://www2.census.gov` when possible
-  - Falls back to `ftp://ftp2.census.gov` or `ftp://ftp.census.gov` on errors
-  - Per-request timeout handling
-  - Workaround for rare `html` parsing issues found for population estimates on 
-  `www2.census.gov`
-- Tibbles of Population estimates include a column for the EPA Region(s) of the 
-LSAD.
+  - Metro Division population estimates
+  - County and State population estimates
+  - TIGER/Line shapefiles for CBSAs, Metro Divisions, Counties, and States
+- Download and parse population estimates from **2000 through the latest available year**
+- Attach TIGER/Line geometry by matching **decennial periods** to annual population estimates
+- Derive **EPA Region codes** for all LSADs
+- Robust network layer:
+  - Uses **FTP (`ftp2.census.gov`) for directory discovery** (faster, more reliable)
+  - Prefers **HTTPS (`www2.census.gov`) for file downloads**
+  - Automatic fallback to alternate Census servers
+  - Per‑request timeout handling
+  - Recovery from rare HTML‑response parsing failures
+- Returned data include a column for the EPA Region(s) of the Census LSAD.
+
+---
 
 ### Dependencies
 
 CRAN packages:
 
-- R.utils
-- tidyr
-- dplyr
-- magrittr
-- lubridate
-- stringr
-- readr
-- RCurl
-- sf
-
+- `R.utils`
+- `tidyr`
+- `dplyr`
+- `magrittr`
+- `lubridate`
+- `stringr`
+- `readr`
+- `RCurl`
+- `sf`
 
 System libraries (for `sf`)
 
-- GDAL, GEOS, PROJ
-  - macOS: install via Homebrew (e.g., `brew install gdal geos proj`)
-  - Linux: install via system package manager (e.g., `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`)
-  - Windows: use the binary `sf` from CRAN; avoid outdated toolchains
+- **GDAL**, **GEOS**, **PROJ**
 
-Network Requirements:
+Platform notes:
+- **macOS**: `brew install gdal geos proj`
+- **Linux**: `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`
+- **Windows**: use CRAN binary for `sf`
 
-- Internet access to:
-  - Census servers (`https://www2.census.gov`, `ftp://ftp2.census.gov`, `ftp://ftp.census.gov`)
-  - AQS code tables (`https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv`)
+### Network Requirements
+
+Access to:
+- Census servers:
+  - `https://www2.census.gov`
+  - `ftp://ftp2.census.gov`
+  - `ftp://ftp.census.gov`
+- EPA AQS code tables:
+  - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
+
+---)
 
 ### Installation
 
@@ -80,7 +87,7 @@ install.packages(c("R.utils","tidyr","dplyr","magrittr","lubridate","stringr",
 ```
 Source the functions into your R session:
 ```r
-source("path/to/your/CensusPop_FUN_3.0.R")
+source("path/to/your/CensusPop_FUN_3.1.R")
 ```
 - If packages are not manually installed prior to sourcing, the R script will
 auto-check/installation packages via `.helper_check_and_install()`
@@ -419,8 +426,12 @@ discovery filters these out.
 consider filtering to select years with the `yr=` argument.
 - Census `LSAD` is retained in data tables.  This column can be used to 
 differentiate metropolitan vs micropolitan CBSAs.
-- Puerto Rico population estimates are only available for CBSAs and only from 
-2020 to present.
+- **Puerto Rico CBSA population estimates are typically only available in the
+  2020 decennial vintage**.
+  - When present, PR CBSA population estimate files:
+  - Share the same column layout as U.S. CBSA population estimate files
+  - Are automatically included when resolving CBSA population estimates
+  - Absence of PR CBSAs for non‑decennial years is expected behavior and **not an error**
 
 ### Troubleshooting
 
@@ -461,22 +472,13 @@ To facilitate reuse and contributions, this repository is distributed under the
 MIT License. See the LICENSE file for the full text. Contributions from non‑federal 
 participants are accepted under the terms of the MIT License.
 
-### Disclaimer
-- The United States Environmental Protection Agency (EPA) provides this software 
-  as a public service on an “as is” basis without warranty of any kind, express 
-  or implied, including but not limited to the warranties of merchantability and 
-  fitness for a particular purpose. EPA and the U.S. Government shall not be 
-  liable for any claims, damages, or other liability, whether in an action of 
-  contract, tort, or otherwise, arising from, out of, or in connection with the 
-  software or the use or other dealings in the software.
-- Reference herein to any specific commercial product, process, or service by 
-  trade name, trademark, manufacturer, or otherwise does not constitute or imply 
-  its endorsement, recommendation, or favoring by EPA.
-- External links to non‑EPA websites are provided for convenience and do not 
-  constitute endorsement. EPA is not responsible for the content of external sites.
+---
 
-If you discover a security issue, please do not open a public GitHub issue. 
-Instead, follow the process described in SECURITY.md.
+### Disclaimer
+
+The United States Environmental Protection Agency (EPA) GitHub project code is provided on an "as is" basis and the user assumes responsibility for its use.  EPA has relinquished control of the information and no longer has responsibility to protect the integrity , confidentiality, or availability of the information.  Any reference to specific commercial products, processes, or services by service mark, trademark, manufacturer, or otherwise, does not constitute or imply their endorsement, recommendation or favoring by EPA.  The EPA seal and logo shall not be used in any manner to imply endorsement of any commercial product or activity by EPA or the United States Government.
+
+If you discover a security issue, please do not open a public GitHub issue or Pull Request. Instead, contact repository owner directly at jager.doug@epa.gov.
 
 
 
