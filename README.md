@@ -1,5 +1,7 @@
 # CensusPop_FUN
 
+<br>
+
 ## Census Population and TIGER Line Helpers (R)
 
 This repository provides a set of R functions to discover, download, and reshape 
@@ -11,15 +13,16 @@ Descriptions (LSAD):
 - Counties
 - States
 
-The functions return **tidy tibbles**, with optional `sf` geometry columns for  
-mapping and spatial analysis. Data retrieval is optimized to download from multiple census servers (www2, ftp2, ftp) with timeouts and fallbacks for performance and reliability.  The population estimate results for the LSADs include a column for the associated EPA region(s).
+The functions return tidy **tibbles**, with optional `sf` geometry for 
+mapping and spatial analysis. Data retrieval is optimized to download from 
+multiple census servers (www2, ftp2, ftp) with timeouts and fallbacks for performance 
+and reliability. The returned population estimates for the LSADs include a column 
+for the corresponding US EPA region(s).
 
-The core functions return tidy tibbles, with optional TIGER/Line `geometry` columns 
-that are used by the `sf::` package.  When the `geometry` columns 
-are included in the tibble/dataframe output, the geometry is aligned to the 
-appropriate decennial periods of the annual population estimates.  The tibbles 
-are also "simple feature" `sf` class objects for direct plotting in the `leaflet` 
-package.
+When the `geometry` columns are optionally included in the output, the 
+`sf` geometry is aligned to the appropriate decennial periods of the annual population 
+estimates.  The tibbles are also "simple feature" `sf` class objects for direct 
+plotting in the `leaflet` package.
 
 ---
 
@@ -36,10 +39,11 @@ package.
 - Robust network layer:
   - Uses **FTP (`ftp2.census.gov`) for directory discovery** (faster, more reliable)
   - Prefers **HTTPS (`www2.census.gov`) for file downloads**
-  - Automatic fallback to alternate Census servers
+  - Automatic fallback to alternate Census servers when primary server does not
+  provide response
   - Per‑request timeout handling
   - Recovery from rare HTML‑response parsing failures
-- Returned data include a column for the EPA Region(s) of the Census LSAD.
+- Returned data includes a column for the EPA Region(s) of the Census LSAD.
 
 ---
 
@@ -62,6 +66,7 @@ System libraries (for `sf`)
 - **GDAL**, **GEOS**, **PROJ**
 
 Platform notes:
+
 - **macOS**: `brew install gdal geos proj`
 - **Linux**: `apt-get install libgdal-dev libgeos-dev proj-bin proj-data`
 - **Windows**: use CRAN binary for `sf`
@@ -69,14 +74,16 @@ Platform notes:
 ### Network Requirements
 
 Access to:
+
 - Census servers:
   - `https://www2.census.gov`
   - `ftp://ftp2.census.gov`
   - `ftp://ftp.census.gov`
+
 - EPA AQS code tables:
   - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
 
----)
+---
 
 ### Installation
 
@@ -98,6 +105,8 @@ auto-check/installation packages via `.helper_check_and_install()`
   - "Helper functions loaded as .helper_*() functions are not visible in Rstudio 
   Environment Pane."
   - "`ls( all.names = TRUE)` displays all items in Global Environment."
+
+---
 
 ### Quick Start
 
@@ -141,7 +150,7 @@ head(cbsa_geo)
 
 Displaying Results using package Leaflet::
 ```r
-source("./CensusPop_FUN_3.0.R")
+source("./CensusPop_FUN_3.1.R")
 
 library('leaflet')
 
@@ -184,47 +193,99 @@ Markdown does not allow  much control of embedded images.  Using <html> tags bel
 
 <br><br>
 
+---
+
 ### Function Reference
 
+<br>
 
-#### `Census_CbsaPop_maxYear(Export_path = FALSE)`
 
-- Returns the year that the Census has published the most recent CBSA population 
-estimates.  When `Export_path = FALSE` the output is a numeric vector.
-- If `Export_path = TRUE`, a tibble/dataframe is returned containing:
-  - the year of the most recently published Census CBSA population estimates,
-  - the URL for obtaining those population estimates, and 
-  - the start and end of the decennial periods.
+
+#### `Census_CbsaPop_maxYear(year_only = TRUE)`
+
+Inputs:
+
+  - `year_only`: Optional.
+
+Returns:
+
+- When `year_only = TRUE`
+  - returns the integer year of the most recent CBSA population estimates.
+- When `year_only = FALSE`
+  - returns a tibble/dataframe containing:
+    - `requested_year`: The year of Sys.Date() when the function is executed
+    - `resolved_year`: the year of the most recently published Census CBSA population estimates
+    - `vintage_folder`: vintage year sub-directory folder used for building the file path
+    - `dir_url`: Census directory containing the CBSA population estimates, and 
+    - `filename`: filenames(s) of the CBSA popuations estimates in the folder `dir_url`
+    - `url`: Full path and filename to the CBSA file(s)
+    - `URL`: Alias for `url`
+    - `decennial_begin`: Begin year for the decennial period. (E.g., 2000, 2010, 2020...)
+    - `decennial_end`: End year for the decennial period.  When `resolved_year` is 
+  within the current decennial, `decennial_end = resolved_year`
+    - `census_rev_yr`: Alias for `resolved_year`
+    
+Behavior:
+
+- Returns the integer year of the most recent CBSA population estimates.
 
 <br>
 
-#### `Census_CbsaPop_minYear(Export_path = FALSE)`
-- Returns the earliest year that the Census published CBSA population estimates 
-(always 2000). This function is little more than a "Hello World" function but provides 
-symmetry for the function `Census_CbsaPop_maxYear()`. When `Export_path = FALSE` 
-the output is a numeric vector.
-- If `Export_path = TRUE`, a tibble/dataframe is returned containing:
-  - the year 2000,
-  - the URL for obtaining the earliest CBSA population estimates, and 
-  - the start and end of the decennial period.
+---
+
+#### `Census_CbsaPop_minYear(year_only = TRUE)`
+
+Inputs:
+
+  - `year_only`: Optional.
+
+Returns:
+
+- When `year_only = TRUE`
+  - returns the integer year of the most recent CBSA population estimates.
+- When `year_only = FALSE`
+  - returns a tibble/dataframe containing:
+    - `requested_year`: Always 2009; end year for the 2000-2009 decennial
+    - `resolved_year`: Always 2009; end year for the 2000-2009 decennial
+    - `vintage_folder`: Always "2000-2009/"
+    - `dir_url`: Census directory containing the 2000 CBSA population estimates, and 
+    - `filename`: filenames(s) of the CBSA popuations estimates in the folder `dir_url`
+    - `url`: Full path and filename to the CBSA file(s)
+    - `URL`: Alias for `url`
+    - `decennial_begin`: Begin year for the decennial period. (E.g., 2000, 2010, 2020...)
+    - `decennial_end`: End year for the decennial period.  When `resolved_year` is 
+    within the current decennial, `decennial_end = resolved_year`
+    - `census_rev_yr`: Alias for `resolved_year`
+
+Behavior:
+
+- Returns the integer year of the oldest CBSA population estimates.
 
 <br>
+
+
+---
 
 #### `Census_CbsaPop(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 CBSA-level population estimates, optionally with geometries.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+- `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+- `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+- `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 60 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
 
 Returns:
 
 - tibble with columns:
   - cbsa_code, cbsa_name, cbsa_states, cbsa_regions, lsad, cbsa_pop, year
-  - When incl_geo = TRUE, also includes:
+  - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
     
 Behavior:
@@ -234,22 +295,31 @@ Behavior:
 
 <br>
 
+
+---
+
 #### `Census_CbsaPop_Fips(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 CBSA population estimates and the counties that comprise the CBSAs.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 300 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
+
 
 Returns:
 
 - tibble with columns:
   - cbsa_code, cbsa_name, cbsa_states, cbsa_regions, lsad, cbsa_pop, year, 
   fips, county_name
- - When incl_geo = TRUE, also includes:
+ - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
     
 Behavior:
@@ -261,21 +331,29 @@ via joining on the `fips` field.
 
 <br>
 
+
+---
+
 #### `Census_DivPop_Cbsa(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 Metro Division population estimates at the CBSA/division level.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 300 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
 
 Returns:
 
 - tibble with columns:
   - cbsa_code, cbsa_name, mdiv_code, mdiv_name, mdiv_states, mdiv_pop, mdiv_regions, year
-  - When incl_geo = TRUE, also includes:
+  - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
 
 Behavior:
@@ -286,21 +364,29 @@ divisions).
 
 <br>
 
+
+---
+
 #### `Census_DivPop_Fips(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 Metro Division population estimates with county-level FIPS.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 300 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
 
 Returns:
 
 - tibble with columns:
   - cbsa_code, cbsa_name, mdiv_code, mdiv_name, mdiv_states, mdiv_pop, year, fips, county_name
-  - When incl_geo = TRUE, also includes:
+  - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
     
 Behavior:
@@ -310,21 +396,29 @@ Behavior:
     
 <br>
 
+
+---
+
 #### `Census_CountyPop(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 County-level population estimates.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 300 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
 
 Returns:
 
 - tibble with columns:
   - state_code, county_code, fips, state_name, county_name, population, year, region
-  - When incl_geo = TRUE, also includes:
+  - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
 
 Behavior:
@@ -334,21 +428,29 @@ and reshapes by year.
 
 <br>
 
+
+---
+
 #### `Census_StatePop(yr = NA, all_years = FALSE, incl_geo = FALSE)`
 State-level population estimates.
 
 Inputs:
 
-- yr: integer year(s) or NA for most recently published CBSA population estimates
-- all_years: TRUE to return all years since 2000
-- incl_geo: TRUE to attach TIGER/Line geometry as simple features to the population
-estimate records
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `incl_geo`: Optional. `TRUE` to attach TIGER/Line geometry as simple features 
+to the population estimate records
+- `download_timeout`: Optional. Timeout for datafile download, default = 300 sec.
+- `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 30 sec.
 
 Returns:
 
 - tibble with columns:
   - state_code, state_name, population, year, region
-  - When incl_geo = TRUE, also includes:
+  - When `incl_geo = TRUE`, also includes:
     - geometry (sfc), decennial (decennial_begin), geo_year (decennial_end)
 
 Behavior:
@@ -358,34 +460,57 @@ and reshapes by year.
 
 <br>
 
+
+---
+
 #### `URL_Locator(yr = NA, all_years = FALSE, file_type)`
 Discover remote Census file URLs for a given type and year(s).
 
-- file_type: one of
-  - "cbsa_popest"
-  - "st_cnty_popest"
-  - "cbsa_geo"
-  - "mdiv_geo"
-  - "county_geo"
-  - "state_geo"
-- yr: integer year(s) between 2000 and the latest available year; use `yr=NA` to 
-return only the latest published year
-- all_years: if TRUE, returns all years/decennials since 2000; ignores yr input
-- No inputs for all arguments yields a single URL for most current CBSA Pop Est
+Inputs:
+
+  - `yr`: Optional. When `NA`, returns most recently published CBSA population estimates.
+Integer year(s) to return the CBSA population estimate for specified year.
+  - `all_years`: Optional.  When `TRUE`, returns all CBSA population estimates from 2000
+to most recently published CBSA population estimates. `yr` argument is ignored 
+when `all_years = TRUE`
+  - `file_type`: Optional. One of c("cbsa", "county", "mdiv"). Defaults to `"cbsa"`
+  - `data_type`: Optional. One of c("pop", "geo"). Defaults to `"pop"`
+  - `min_year`: Optional. Defaults to 2000
+  - `path_discovery_timeout`: Optional. Timeout for URL path discovery, default = 60 sec.
+  - `url_only`: Optional
+  - `quiet`: Optional
 
 Returns:
-- tibble with columns:
-  - decennial_begin, decennial_end, decade_block, census_rev_yr, URL
-
+  - When `url_only = TRUE`:
+    - character vector for the URL of the census dataset of interest.
+  - When `url_only = FALSE`:
+    - tibble with columns:
+      - `requested_year`: The year of Sys.Date() when the function is executed
+      - `resolved_year`: the year of the most recently published Census CBSA population estimates
+      - `vintage_folder`: vintage year sub-directory folder used for building the file path
+      - `dir_url`: Census directory containing the CBSA population estimates, and 
+      - `filename`: filenames(s) of the CBSA popuations estimates in the folder `dir_url`
+      - `url`: Full path and filename to the CBSA file(s)
+      - `URL`: Alias for `url`
+      - `decennial_begin`: Begin year for the decennial period. (E.g., 2000, 2010, 2020...)
+      - `decennial_end`: End year for the decennial period.  When `resolved_year` is 
+      within the current decennial, `decennial_end = resolved_year`
+      - `census_rev_yr`: Alias for `resolved_year`
+      
 Behavior:
-- Validates connectivity and chooses an available Census server (www2 or ftp fallbacks).
-- Identifies the most recent year/decennial block by listing remote directories.
+  - Identifies the URL for the requested census population estimates and optional
+  tiger census geometry through directory walking of the US Census ftp2 server. 
+  
 
 <br>
 
 ##### Note: Helper functions prefixed `.helper_` are internal and intended to be called by the main functions.
 
+<br>
 
+
+
+---
 
 ### EPA Region Codes
 
@@ -400,20 +525,30 @@ If the AQS Code List webpage is unavailable, scripts will fallback to static
 tribble() look up table for relating states to EPA Regions.  The static reference 
 table is loaded to the environment as `.state_region`.
 
+
+<br>
+
+---
+
 ### Network Resilience and Timeouts
 
 Downloads are wrapped with:
 
-- `R.utils::withTimeout()` to avoid hanging requests
-- Fall-backs for Census servers:
-  - Primary: `https://www2.census.gov`
+- URL Discovery through ftp directory walking (directory discovery is faster via ftp)
+
+- Fall-backs for Census servers downloads:
+  - Primary: `https://www2.census.gov` (downloads are typically faster via http server)
   - Fallbacks: `ftp://ftp2.census.gov` -> `ftp://ftp.census.gov`
-- Special handling for a rare parsing bug where response looks like HTML:
+- Special handling for a rare HTML parsing bug:
   - Retries via `ftp2` before failing
 
 Adjustable timeouts:
-- `http_timeout` (default ~60s in most calls)
-- `ftp_timeout` (default ~300s when downloading via slower ftp servers)
+- `path_discovery_timeout` (default ~60s in most calls)
+- `download_timeout` (default ~300s in most calls)
+
+<br>
+
+---
 
 
 ## Tips and Misc.
@@ -431,19 +566,27 @@ differentiate metropolitan vs micropolitan CBSAs.
   - When present, PR CBSA population estimate files:
   - Share the same column layout as U.S. CBSA population estimate files
   - Are automatically included when resolving CBSA population estimates
-  - Absence of PR CBSAs for non‑decennial years is expected behavior and **not an error**
+  - Absence of PR CBSAs for some years is expected behavior and **not an error**
+
+<br>
+
+
 
 ### Troubleshooting
 
-- sf installation errors:
-  - Ensure GDAL/GEOS/PROJ are installed and visible to R
-  - Use CRAN binaries on Windows
-- RCurl/FTP issues:
-  - Corporate proxies may block FTP; rely on `https://www2.census.gov` or set proxy config in R
-- Timeouts:
-  - Use a stable network connection; increase `http_timeout` or `ftp_timeout` if necessary
-- If the AQS Code List webpage is down and the functions are unable to read 
+  - sf installation errors:
+    - Ensure GDAL/GEOS/PROJ are installed and visible to R
+    - Use CRAN binaries on Windows
+  - Use a stable network connection; 
+    - increase `path_discovery_timeout` if URL Discovery fails
+    - increase `download_timeout=` if download fails
+    
+  - If the AQS Code List webpage is down and the functions are unable to read 
 `states_and_counties.csv` from EPA, functions will error out.
+
+<br>
+
+
 
 ### Data Sources
 
@@ -454,31 +597,51 @@ differentiate metropolitan vs micropolitan CBSAs.
 - EPA AQS Code Tables:
   - https://aqs.epa.gov/aqsweb/documents/codetables/states_and_counties.csv
 
+<br>
+
+
+
 ### Contributing
 
 Issues and pull requests are welcome. When contributing:
 
-- Follow tidyverse style for code clarity
-- Add unit tests where feasible (mock URLs or small local fixtures)
-- Document any new arguments or behaviors
+  - Follow tidyverse style for code clarity
+  - Add unit tests where feasible (mock URLs or small local fixtures)
+  - Document any new arguments or behaviors
 
-## License and Notices
-
-Except where otherwise noted, portions of this project were authored by U.S. 
-Government employees in the course of their official duties and are in the public 
-domain under 17 U.S.C. § 105.
-
-To facilitate reuse and contributions, this repository is distributed under the 
-MIT License. See the LICENSE file for the full text. Contributions from non‑federal 
-participants are accepted under the terms of the MIT License.
+<br>
 
 ---
 
-### Disclaimer
+## License
 
-The United States Environmental Protection Agency (EPA) GitHub project code is provided on an "as is" basis and the user assumes responsibility for its use.  EPA has relinquished control of the information and no longer has responsibility to protect the integrity , confidentiality, or availability of the information.  Any reference to specific commercial products, processes, or services by service mark, trademark, manufacturer, or otherwise, does not constitute or imply their endorsement, recommendation or favoring by EPA.  The EPA seal and logo shall not be used in any manner to imply endorsement of any commercial product or activity by EPA or the United States Government.
+Except where otherwise noted, this project is authored by U.S. Government 
+employees in the course of their official duties and are in the public 
+domain under 17 U.S.C. § 105.
 
-If you discover a security issue, please do not open a public GitHub issue or Pull Request. Instead, contact repository owner directly at jager.doug@epa.gov.
+To facilitate reuse and contributions, this repository is distributed under the 
+MIT License. See the LICENSE file for the full text. Contributions from federal 
+and non‑federal participants are accepted under the terms of the MIT License.
+
+<br>
+
+---
+
+
+## Disclaimer
+
+The United States Environmental Protection Agency (EPA) GitHub project code is 
+provided on an "as is" basis and the user assumes responsibility for its use. 
+EPA has relinquished control of the information and no longer has responsibility 
+to protect the integrity, confidentiality, or availability of the information.
+Any reference to specific commercial products, processes, or services by service 
+mark, trademark, manufacturer, or otherwise, does not constitute or imply their 
+endorsement, recommendation or favoring by EPA. The EPA seal and logo shall not 
+be used in any manner to imply endorsement of any commercial product or activity 
+by EPA or the United States Government.
+
+If you discover a security issue, please do not open a public GitHub issue or Pull 
+Request. Instead, contact repository owner directly at jager.doug@epa.gov.
 
 
 
