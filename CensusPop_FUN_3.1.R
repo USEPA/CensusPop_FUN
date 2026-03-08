@@ -1,4 +1,6 @@
-# Version 3.1
+# Census PopEst + TIGER Utilities (Public API + Helpers) ----
+## Purpose: Locate Census URLs (FTP), download PopEst/TIGER products, and return tidy tables (optionally with geometry). ----
+##     Version 3.1 ----
 #
 # Douglas Jager
 # USEPA  OSAP  AQAD  AQAB
@@ -10,6 +12,9 @@
 # the 2020 decennial. ( ftp://ftp2.census.gov/programs-surveys/popest/datasets/ )  
 
 
+
+# Package bootstrap & library loading ----
+# Helpers to ensure required packages are installed and attached.
 .helper_check_and_install <- function( package_name) {  # Detect if Package is present and install it if it's not present
   if ( !requireNamespace (package_name, quietly = TRUE)) {
     message( paste0( "Package '", package_name, "' is not Installed."))
@@ -18,7 +23,7 @@
   }
 }
 
-
+## Install required packages (if missing) ----
 .helper_check_and_install('R.utils')
 .helper_check_and_install('tidyr')
 .helper_check_and_install('dplyr')
@@ -30,6 +35,7 @@
 .helper_check_and_install('sf')
 .helper_check_and_install('rvest')
 
+## Attach libraries ----
 require('R.utils')
 require('tidyr')
 require('dplyr')
@@ -44,14 +50,10 @@ require('xml2')
 
 
 
+# .helper_download_tiger() ----
+# Download a TIGER/Line ZIP, unzip to temp dir, read shapefile into sf, tag with geo_year.
 .helper_download_tiger <- function( tiger_url, yr) {
   
-  # # Setting maximum Timeouts for downloads  
-  # orig_timeout <- getOption("timeout")   # Store the orig. global timeout value
-  # on.exit(options(timeout = orig_timeout)) # On fun. exit, restore orig timeout
-  # options(timeout = download_timeout)                   # Set temporary timeout
-  # # When the function ends, on.exit() runs and restores the original option; 
-  # #                                         (even when function exits on error).
   temp_zip <- tempfile( fileext = ".zip")
   temp_dir <- tempfile()
   dir.create( temp_dir)
@@ -65,20 +67,15 @@ require('xml2')
   unlink(c(temp_zip, temp_dir))
   
   return( tiger_df_shp)
-}  # End of Function .helper_download_tiger()
+}  # End of .helper_download_tiger()
 
 
+# .helper_download_PopEst_CBSA() ----
+# Download & parse CBSA population estimates CSV (handles Puerto Rico variants; fixes encodings; numeric conversion).
 .helper_download_PopEst_CBSA <- function( CBSA_url,
-                                         yr=NA) { # year is unused variable input.
+                                          yr=NA) { # year is unused variable input.
   # Two inputs needed to make .helper_Server_Optimizer() work for 
   # both Pop Est. and Tiger files.
-  
-  # # Setting maximum Timeouts for downloads  
-  # orig_timeout <- getOption("timeout")   # Store the orig. global timeout value
-  # on.exit(options(timeout = orig_timeout)) # On fun. exit, restore orig timeout
-  # options(timeout = download_timeout)     # Set temporary timeout
-  # # When the function ends, on.exit() runs and restores the original option; 
-  # #                                         (even when function exits on error).
   
   CBSA_df <- 
     suppressWarnings(   # suppressing due to warnings on some latin characters 
@@ -128,14 +125,10 @@ require('xml2')
   }
 }  # End of Function .helper_download_PopEst_CBSA()
 
+
+# .helper_download_PopEst_COUNTY() ----
+# Download & parse COUNTY population estimates CSV (drops base-year column; fixes encodings; numeric conversion).
 .helper_download_PopEst_COUNTY <- function( County_url, yr=NA) {
-  
-  # # Setting maximum Timeouts for downloads  
-  # orig_timeout <- getOption("timeout")   # Store the orig. global timeout value
-  # on.exit(options(timeout = orig_timeout)) # On fun. exit, restore orig timeout
-  # options(timeout = 600)                   # Set temporary timeout
-  # # When the function ends, on.exit() runs and restores the original option; 
-  # #                                         (even when function exits on error).
   
   COUNTY_df <- read_csv( County_url, 
                          col_select = -8,  # skipping base year col.  Not needed by script
@@ -168,10 +161,12 @@ require('xml2')
 }  # End of Function .helper_download_PopEst_COUNTY()
 
 
+# .helper_Server_Optimizer() ----
+## Robust downloader: try https://www2 first, then ftp2, then ftp; includes timeout + parsing-fallback logic. ----
 .helper_Server_Optimizer <- function( FUN,
                                       datafile_URL, 
                                       yr=NA,      # Year value is needed as pass through
-                                      download_timeout = 300) { 
+                                      download_timeout = 300) {  #   URL normalization (choose www2 vs ftp/ftp2) ----
           # all other .helper_download_* inputs are padded with unused yr= input
                                                
   http2_URL <- NA  # Modifying URL prefix to chose www2 server (faster than ftp 
@@ -187,7 +182,8 @@ require('xml2')
     stop( paste( datafile_URL, "Is not a supported Census URL prefix"))
   }
   
-  census_datafile <- try({
+  ##   Attempt 1: www2 (https) ----
+  census_datafile <- try({  
     R.utils::withTimeout( FUN( http2_URL, yr),     # Note added year (yr=) for 
                           timeout = download_timeout)  # compatibility for both 
   }, silent = TRUE)                                # Pop Est and Tiger downloads.
@@ -215,8 +211,8 @@ require('xml2')
   }
   
   
-  # If www2 is not working or is slow, modifying URL prefix to chose ftp2 server
-  if ( class( census_datafile) == "try-error") {  
+  ##   Attempt 2: ftp2 fallback (on failure or parsing anomalies) ----
+  if ( class( census_datafile) == "try-error") {   
     message( "http2 download failed, trying ftp2 as fallback...")
     
     ftp2_URL <- NA
@@ -243,8 +239,8 @@ require('xml2')
   }
   
   
-  # If both www2 and ftp2 fail, modifying URL prefix to chose ftp server
-  if ( class( census_datafile) == "try-error") {
+  ##   Attempt 3: ftp fallback (last resort) ----
+  if ( class( census_datafile) == "try-error") {  
     message( "http2 and ftp2 download failed, trying FTP as fallback...")
     
     ftp_URL <- NA
@@ -276,8 +272,8 @@ require('xml2')
 }  # End of Function .helper_Server_Optimizer() 
 
 
-
-
+# URL_Locator() ----
+## Discover Census URL(s) for a requested year or year-range (PopEst or TIGER), using FTP directory discovery. ----
 URL_Locator <- function( yr = NA,
                          all_years = FALSE,
                          file_type = c("cbsa", "county", "mdiv"),
@@ -287,7 +283,7 @@ URL_Locator <- function( yr = NA,
                          url_only = TRUE,
                          quiet = FALSE) {
   
-  # --- deps ---  # deps should be addressed during sourcing, provided here for redundancy
+  # deps should be addressed during sourcing, provided here for redundancy
   if (!requireNamespace("RCurl", quietly = TRUE)) stop("Package 'RCurl' is required.")
   if (!requireNamespace("R.utils", quietly = TRUE)) stop("Package 'R.utils' is required.")
   if (!requireNamespace("lubridate", quietly = TRUE)) stop("Package 'lubridate' is required.")
@@ -306,7 +302,7 @@ URL_Locator <- function( yr = NA,
                           several.ok = FALSE
   )
   
-  # --- subpaths by product type ---
+  ## ---- subpaths by product type ----
   if ( data_type == "pop") {
     subPath <- switch(
       file_type,
@@ -323,14 +319,14 @@ URL_Locator <- function( yr = NA,
     )
   }
   
-  # --- FTP base paths ---
+  ## ---- FTP base paths ----
   basePath <- switch(
     data_type,
     pop = "ftp://ftp2.census.gov/programs-surveys/popest/datasets/",
     geo = "ftp://ftp2.census.gov/geo/tiger/"
   )
   
-  # ---- input validation ----
+  ## ---- input validation ----
   if (!is.logical(all_years) || length(all_years) != 1) {
     stop("all_years must be a single TRUE/FALSE.")
   }
@@ -342,20 +338,24 @@ URL_Locator <- function( yr = NA,
   }
   
   
-  # ---- helper: FTP directory listing ----
+  ## ---- helper: FTP directory listing ----
   #
   # Returns vector of names (files + folders). 
   # FTP listings usually do NOT include trailing "/".
   # Retries FTP listing when connection is flaky.
-
-  # Session cache (persists for the R session)
+  
+  #   FTP session cache ----
+  #   Session cache (persists for the R session)
   if (!exists(".URL_LOCATOR_FTP_CACHE", envir = .GlobalEnv, inherits = FALSE)) {
     assign(".URL_LOCATOR_FTP_CACHE", new.env(parent = emptyenv()), envir = .GlobalEnv)
   }
   .ftp_cache <- get(".URL_LOCATOR_FTP_CACHE", envir = .GlobalEnv)
   
+  
+  ###   Helper: normalize directory URLs ----
   .normalize_dir_url <- function(u) if (grepl("/$", u)) u else paste0(u, "/")
   
+  ###   Helper: parse FTP dir listing output ----
   .parse_listing <- function(out) {
     if (is.null(out) || !nzchar(out)) return(character(0))
     items <- unlist(strsplit(out, "\r*\n"))
@@ -363,6 +363,8 @@ URL_Locator <- function( yr = NA,
     setdiff(items, c(".", ".."))
   }
   
+  ###   Helper: ftp_dir_listing() ----
+  ###   Returns character vector of folder/file names; includes retries, EPSV toggling, and caching. ----
   ftp_dir_listing <- function(url,
                               retries = 6,
                               base_sleep = 0.25,
@@ -426,45 +428,40 @@ URL_Locator <- function( yr = NA,
     last_items
   }
   
+  ###   Helper: ftp_dir_exists() ----
+  ###   Directory existence check via listing length. ----
   ftp_dir_exists <- function(url) length(ftp_dir_listing(url)) > 0
   
 
   
-  # ---- helper: choose filename inside a resolved directory ----
+  ###   Helper: pick_filename() ----
+  ###   Choose expected filename(s) for a given year, product, and data_type (PopEst vs TIGER). ----
   pick_filename <- function( files, y) {
     if (!length(files)) return(NA_character_)
     
     if (file_type == "cbsa" && data_type == "pop") {
-      # TODO: PR modify here for PR
-      # final_release <- grep(paste0("^cbsa-est", y, "-alldata\\.csv$"), files, value = TRUE) 
+
       final_release <- 
         grep( paste0("^cbsa-est", y, "-alldata\\.csv$|^prc-cbsa-est", y, "-alldata\\.csv$"),
               files, 
               value = TRUE
         )
         
-      # if (length(final_release)) return(final_release[[1]])
-      # if ( length(final_release)) return( final_release)
-      
-      # TODO: PR modify here for PR
-      # prelim_release <- grep(paste0("^cbsa-est", y, "\\.csv$"), files, value = TRUE)
       prelim_release <- 
         grep( paste0("^cbsa-est", y, "\\.csv$|^prc-cbsa-est", y, "\\.csv$"),
               files, 
               value = TRUE
         )
-      # if (length( prelim_release)) return( prelim_release[[1]])
-      # if (length( prelim_release)) return( prelim_release)
+
       releases <- c( final_release, prelim_release)
       if (length( releases)) return( releases)     # Note: if the Census places a cbsa-estYYYY-alldata.csv and cbsa-estYYYY.csv in the same vintage folder this logic is going to break.
     }
     
     if (file_type == "county" && data_type == "pop") {
-      # TODO: PR modify here for PR
+
       final_release <- grep(paste0("^co-est", y, "-alldata\\.csv$"), files, value = TRUE)
       if (length(final_release)) return(final_release[[1]])
       
-      # TODO: PR modify here for PR
       prelim_release <- grep(paste0("^co-est", y, "\\.csv$"), files, value = TRUE)
       if (length(prelim_release)) return(prelim_release[[1]])
     }
@@ -494,7 +491,8 @@ URL_Locator <- function( yr = NA,
   }
   
   
-  # ---- helper: resolve one year ----
+  ##   Helper: resolve_one() ----
+  ##   Resolve a single requested year to the closest available published vintage + concrete file URL. ----
   resolve_one <- function(req_y) {
     y <- req_y
     
@@ -550,7 +548,7 @@ URL_Locator <- function( yr = NA,
         }
       }
       
-      # Check directory exists and list files
+      # ---- Check directory exists and list files ----
       if (!ftp_dir_exists(dir_url)) {
         if (!quiet) message("Subdirectory not found (", dir_url, "); decrementing...")
         y <- y - 1
@@ -596,7 +594,7 @@ URL_Locator <- function( yr = NA,
     }
   }
   
-  # ---- year vector to resolve ----
+  ## ---- year vector to resolve ----
   current_year <- lubridate::year(Sys.Date()) - 1 # current year - 1 year. 
                                                   # most recent census pop. est. is never the existing year.
   requested_years <- if (isTRUE(all_years)) {
@@ -613,15 +611,15 @@ URL_Locator <- function( yr = NA,
   out <- do.call(rbind, lapply(requested_years, resolve_one))
   rownames(out) <- NULL
   
+  #   Assemble output & return (url_only vs metadata frame) ----
   if (url_only) return(out$url)
   out
 } # End of Function URL_Locator()
 
 
 
-
-
-
+# Census_CbsaPop_minYear() ----
+# Return earliest supported CBSA population estimate year (and optionally URL metadata for that vintage).
 Census_CbsaPop_minYear <- function( year_only = TRUE ) {
   CY <- 2000  # Hardcoded to return CY-2000 and URL for 2000-2009 CBSA Pops 
   # but performs validation to test if the Census FTP server is available.
@@ -641,6 +639,8 @@ Census_CbsaPop_minYear <- function( year_only = TRUE ) {
 
 
 
+# Census_CbsaPop_maxYear() ----
+# Return most recent supported CBSA population estimate year (and optionally URL metadata).
 Census_CbsaPop_maxYear <- function( year_only = TRUE ) {
   
   cbsa_url <- URL_Locator( file_type = 'cbsa', 
@@ -656,7 +656,8 @@ Census_CbsaPop_maxYear <- function( year_only = TRUE ) {
 }  # End of Function Census_CbsaPop_maxYear()
 
 
-
+# Census_CbsaPop() ----
+## CBSA population estimates /w optional TIGER geometry; (No FIPS Crosswalk) ----
 Census_CbsaPop <- function( yr = NA, 
                             all_years = FALSE, 
                             incl_geo = FALSE,
@@ -830,12 +831,13 @@ Census_CbsaPop <- function( yr = NA,
       filter( year %in% yr) 
   }
   
+  
   if ( !incl_geo) {
     message( paste0("Census Population Estimates for CY-", 
                     unique( cbsa_url_df$census_rev_yr),
                     " returned.  Geometry not included."))
     return( CBSA_Table)   # CBSA Pop. Est. Table without Geometry
-  } else {
+  } else {  # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "cbsa",
                                  data_type = "geo",
                                  yr = yr, 
@@ -924,7 +926,8 @@ Census_CbsaPop <- function( yr = NA,
 }  # End of Function Census_CbsaPop()
 
 
-
+# Census_CbsaPop_Fips() ----
+## CBSA population estimates including FIPS Crosswalk /w optional TIGER geometry ----
 Census_CbsaPop_Fips <- function( yr = NA, 
                                  all_years = FALSE, 
                                  incl_geo = FALSE,
@@ -1102,7 +1105,7 @@ Census_CbsaPop_Fips <- function( yr = NA,
                     unique( cbsa_url_df$census_rev_yr),
                     " returned. Geometry not included."))
     return( CBSA_Table)   # CBSA Pop. Est. Table without Geometry
-  } else {
+  } else {  # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "cbsa",
                                  data_type = "geo",
                                  yr = yr, 
@@ -1192,6 +1195,8 @@ Census_CbsaPop_Fips <- function( yr = NA,
 
 
 
+# Census_DivPop_Cbsa() ----
+## Metro Division pop estimates /w optional TIGER geometry; (No FIPS Crosswalk) ----
 Census_DivPop_Cbsa <- function( yr = NA,
                                 all_years = FALSE,
                                 incl_geo = FALSE,
@@ -1422,7 +1427,7 @@ Census_DivPop_Cbsa <- function( yr = NA,
                     unique( cbsa_url_df$census_rev_yr),
                     " returned. Geometry not included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table without Geometry
-  } else {
+  } else {   # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "mdiv",
                                  data_type = "geo",
                                  yr = yr, 
@@ -1511,6 +1516,8 @@ Census_DivPop_Cbsa <- function( yr = NA,
 
 
 
+# Census_DivPop_Fips() ----
+## Metro Division pop est including FIPS Crosswalk /w optional TIGER geometry ----
 Census_DivPop_Fips <- function( yr = NA, 
                                 all_years = FALSE,
                                 incl_geo = FALSE,
@@ -1698,7 +1705,7 @@ Census_DivPop_Fips <- function( yr = NA,
                     unique( cbsa_url_df$census_rev_yr),
                     " returned. Geometry not included."))
     return( Div_Table)  # Metro Div. Pop. Est. Table without Geometry
-  } else {
+  } else {   # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "mdiv",
                                  data_type = "geo",
                                  yr = yr, 
@@ -1786,7 +1793,8 @@ Census_DivPop_Fips <- function( yr = NA,
 }  # End of Function Census_DivPop_Fips()
   
   
-
+# Census_CountyPop() ----
+# County population estimates (optionally with county geometry)
 Census_CountyPop <- function( yr = NA, 
                               all_years = FALSE,
                               incl_geo = FALSE,
@@ -1899,7 +1907,7 @@ Census_CountyPop <- function( yr = NA,
                     unique( county_url_df$census_rev_yr),
                     " returned. Geometry not included."))
     return( County_Table)   # County Pop. Est. Table without geometry
-  } else {
+  } else {   # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "county",
                                  data_type = "geo",
                                  yr = yr, 
@@ -1990,6 +1998,8 @@ Census_CountyPop <- function( yr = NA,
 
 
 
+# Census_StatePop() ----
+# State population estimates (optionally with state geometry)
 Census_StatePop <- function( yr = NA, 
                              all_years = FALSE,
                              incl_geo = FALSE,
@@ -2097,7 +2107,7 @@ Census_StatePop <- function( yr = NA,
                     unique( county_url_df$census_rev_yr),
                     " returned. Geometry not included."))
     return( State_Table)  # State Pop. Est. Table without geometry
-  } else {
+  } else {   # ---- Optionally Include Tiger Geometry ----
     tiger_url_df <- URL_Locator( file_type = "county",
                                  data_type = "geo",
                                  yr = yr, 
