@@ -1437,7 +1437,7 @@ Census_DivPop_Cbsa <- function( yr = NA,
     
     for ( tiger_url_row in 1:nrow( tiger_url_df) ) {
       
-      first_datafile <- (tiger_url_row == 1) <- TRUE
+      first_datafile <- (tiger_url_row == 1)
     
       tiger_url <- tiger_url_df$URL[ tiger_url_row]
       decennial_end <- tiger_url_df$decennial_end[ tiger_url_row]
@@ -1715,7 +1715,7 @@ Census_DivPop_Fips <- function( yr = NA,
     
     for ( tiger_url_row in 1:nrow( tiger_url_df) ) {
       
-      first_datafile <- (tiger_url_row == 1) <- TRUE
+      first_datafile <- (tiger_url_row == 1)
       
       tiger_url <- tiger_url_df$URL[ tiger_url_row]
       decennial_end <- tiger_url_df$decennial_end[ tiger_url_row]
@@ -1917,7 +1917,7 @@ Census_CountyPop <- function( yr = NA,
     
     for ( tiger_url_row in 1:nrow( tiger_url_df) ) {
       
-      first_datafile <- (tiger_url_row == 1) <- TRUE
+      first_datafile <- (tiger_url_row == 1)
       
       tiger_url <- tiger_url_df$URL[ tiger_url_row]
       decennial_end <- tiger_url_df$decennial_end[ tiger_url_row]
@@ -2117,7 +2117,7 @@ Census_StatePop <- function( yr = NA,
     
     for ( tiger_url_row in 1:nrow( tiger_url_df) ) {
       
-      first_datafile <- (tiger_url_row == 1) <- TRUE
+      first_datafile <- (tiger_url_row == 1)
       
       tiger_url <- tiger_url_df$URL[ tiger_url_row]
       decennial_end <- tiger_url_df$decennial_end[ tiger_url_row]
