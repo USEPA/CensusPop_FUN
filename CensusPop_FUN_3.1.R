@@ -393,12 +393,13 @@ URL_Locator <- function( yr = NA,
         # Fresh handle each try to avoid reusing a poisoned connection
         h <- RCurl::getCurlHandle(
           ftp.use.epsv   = epsv,
-          ftp.use.eprt   = FALSE,     # sometimes helps with NAT
+          ftp.use.eprt   = FALSE,     # FALSE sometimes helps with NAT
           fresh.connect  = TRUE,
           forbid.reuse   = TRUE,
           connecttimeout = 15L,
           timeout        = max(30L, as.integer(path_discovery_timeout)),
-          nosignal       = TRUE
+          nosignal       = TRUE,
+          userpwd        = "anonymous:"
         )
         
         out <- try(
@@ -427,6 +428,91 @@ URL_Locator <- function( yr = NA,
     assign(url, last_items, envir = .ftp_cache)
     last_items
   }
+  
+  
+  
+  ###   Helper: http_dir_listing() ----
+  ###   Parse HTTPS directory pages (www2.census.gov) into names. Caches results. ----
+  http_dir_listing <- function(url,
+                               retries = 3,
+                               base_sleep = 0.25,
+                               max_sleep = 2.0) {
+    url <- .normalize_dir_url(url)
+    
+    # Cache hit?
+    if (exists(url, envir = .ftp_cache, inherits = FALSE)) {
+      return(get(url, envir = .ftp_cache, inherits = FALSE))
+    }
+    
+    last_items <- character(0)
+    for (attempt in seq_len(retries)) {
+      if (attempt > 1) {
+        Sys.sleep(runif(1, 0, min(max_sleep, base_sleep * 2^(attempt - 2))))
+      }
+      
+      out <- try(
+        R.utils::withTimeout({
+          doc <- xml2::read_html(url)
+          hrefs <- rvest::html_elements(doc, "a") |> rvest::html_attr("href")
+          items <- hrefs[!is.na(hrefs)]
+          # strip parent & trailing slash
+          items <- items[items != "../"]
+          items <- sub("/$", "", items)
+          # remove query fragments if any
+          items <- sub("\\?.*$", "", items)
+          items
+        }, timeout = path_discovery_timeout, onTimeout = "error"),
+        silent = TRUE
+      )
+      
+      if (!inherits(out, "try-error")) {
+        items <- out
+        if (length(items) > 0) {
+          assign(url, items, envir = .ftp_cache)
+          return(items)
+        } else {
+          last_items <- items
+        }
+      }
+    }
+    assign(url, last_items, envir = .ftp_cache)
+    last_items
+  }
+  
+  ###   Helper: dir_listing() ----
+  ###   Unified directory listing: try FTP then HTTPS fallback. ----
+  dir_listing <- function(url,
+                          retries = 6,
+                          base_sleep = 0.25,
+                          max_sleep = 2.0) {
+    url <- .normalize_dir_url(url)
+    if (grepl("^ftp://", url)) {
+      items <- ftp_dir_listing(url, retries = retries,
+                               base_sleep = base_sleep,
+                               max_sleep = max_sleep)
+      if (length(items) == 0) {
+        # Fallback to HTTPS mirror (www2)
+        https_url <- sub("^ftp://ftp2", "https://www2", url)
+        https_url <- sub("^ftp://ftp",  "https://www2", https_url)
+        items <- http_dir_listing(https_url,
+                                  retries = max(3, ceiling(retries/2)),
+                                  base_sleep = base_sleep,
+                                  max_sleep = max_sleep)
+      }
+      return(items)
+    } else {
+      return(http_dir_listing(url,
+                              retries = retries,
+                              base_sleep = base_sleep,
+                              max_sleep = max_sleep))
+    }
+  }
+  
+  ###   Helper: dir_exists() ----
+  dir_exists <- function(url) length(dir_listing(url)) > 0
+  
+  
+  
   
   ###   Helper: ftp_dir_exists() ----
   ###   Directory existence check via listing length. ----
@@ -468,16 +554,33 @@ URL_Locator <- function( yr = NA,
     
     if (data_type == "geo") {
       if (file_type == "cbsa") {
-        f <- grep(paste0("^tl_", y, "_us_cbsa\\.zip$"), files, value = TRUE)
-        if (length(f)) return(f[[1]])
+        # Prefer the US-wide CBSA zip
+        f_us <- grep(paste0("^tl_", y, "_us_cbsa\\.zip$"), files, value = TRUE)
+        if (length(f_us)) return(f_us[[1]])
+        
+        # Fallback: per-state CBSA zips (e.g., tl_YYYY_37_cbsa.zip)
+        f_state <- grep(paste0("^tl_", y, "_[0-9]{2}_cbsa\\.zip$"), files, value = TRUE)
+        if (length(f_state)) return(f_state)  # return vector (one per state)
       }
-      if (file_type == "county") {
-        f <- grep(paste0("^tl_", y, "_us_county\\.zip$"), files, value = TRUE)
-        if (length(f)) return(f[[1]])
-      }
+      
       if (file_type == "mdiv") {
-        f <- grep(paste0("^tl_", y, "_us_metdiv\\.zip$"), files, value = TRUE)
-        if (length(f)) return(f[[1]])
+        # Prefer the US-wide Metro Division zip
+        f_us <- grep(paste0("^tl_", y, "_us_metdiv\\.zip$"), files, value = TRUE)
+        if (length(f_us)) return(f_us[[1]])
+        
+        # Fallback: per-state Metro Division zips (e.g., tl_YYYY_37_metdiv.zip)
+        f_state <- grep(paste0("^tl_", y, "_[0-9]{2}_metdiv\\.zip$"), files, value = TRUE)
+        if (length(f_state)) return(f_state)  # return vector (one per state)
+      }
+      
+      if (file_type == "county") {
+        # Prefer the US-wide county zip
+        f_us <- grep(paste0("^tl_", y, "_us_county\\.zip$"), files, value = TRUE)
+        if (length(f_us)) return(f_us[[1]])
+        
+        # Fallback: per-state county zips (e.g., tl_YYYY_37_county.zip)
+        f_state <- grep(paste0("^tl_", y, "_[0-9]{2}_county\\.zip$"), files, value = TRUE)
+        if (length(f_state)) return(f_state)  # return vector (one per state)
       }
     }
     
@@ -487,7 +590,7 @@ URL_Locator <- function( yr = NA,
   
   vintage_folders <- character(0)
   if (data_type == "pop") {
-    vintage_folders <- ftp_dir_listing( basePath)
+    vintage_folders <- dir_listing(basePath)
   }
   
   
@@ -535,13 +638,13 @@ URL_Locator <- function( yr = NA,
         }
         vintage_folder <- hit[[1]]
         dir_url <- paste0(basePath, vintage_folder, "/", subPath)
-        
+      
       } else {
         # TIGER folders are TIGERYYYY
         vintage_folder <- paste0("TIGER", y)
         dir_url <- paste0(basePath, vintage_folder, "/", subPath)
         
-        if (!ftp_dir_exists(paste0(basePath, vintage_folder, "/"))) {
+        if (!dir_exists(paste0(basePath, vintage_folder, "/"))) {
           if (!quiet) message("TIGER folder ", vintage_folder, " not present; decrementing...")
           y <- y - 1
           next
@@ -549,13 +652,33 @@ URL_Locator <- function( yr = NA,
       }
       
       # ---- Check directory exists and list files ----
-      if (!ftp_dir_exists(dir_url)) {
+      if (!dir_exists(dir_url)) {
         if (!quiet) message("Subdirectory not found (", dir_url, "); decrementing...")
         y <- y - 1
         next
       }
       
-      files <- ftp_dir_listing(dir_url)
+      files <- dir_listing(dir_url)
+      # } else {
+      #   # TIGER folders are TIGERYYYY
+      #   vintage_folder <- paste0("TIGER", y)
+      #   dir_url <- paste0(basePath, vintage_folder, "/", subPath)
+      #   
+      #   if (1) {  # if (!ftp_dir_exists(paste0(basePath, vintage_folder, "/"))) {
+      #     if (!quiet) message("TIGER folder ", vintage_folder, " not present; decrementing...")
+      #     y <- y - 1
+      #     next
+      #   }
+      # }
+      # 
+      # # ---- Check directory exists and list files ----
+      # if (!dir_exists(dir_url)) {
+      #   if (!quiet) message("Subdirectory not found (", dir_url, "); decrementing...")
+      #   y <- y - 1
+      #   next
+      # }
+      # 
+      # files <- dir_listing(dir_url)
       fns <- pick_filename(files, y)
       
       if ( all(is.na(fns))) {
