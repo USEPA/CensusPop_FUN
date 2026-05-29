@@ -1,12 +1,12 @@
 {
-  "name": "Open Source Projects",
+  "name": "CensusPop_FUN",
   "organization": "U.S. Environmental Protection Agency",
-  "description": "Contains files for teams to reuse when working in and with EPA Open Source projects.",
+  "description": "R functions for obtaining US Census County and Core Based Statistical Area (CBSA) boundaries and populations.",
   "permissions": {
     "licenses": [
       {
         "name": "MIT",
-        "URL": "https://github.com/USEPA/open-source-projects/blob/main/license.md"
+        "URL": "github.com/USEPA/CensusPop_FUN/blob/main/license.md"
       }
     ],
     "usageType": "openSource"
@@ -16,9 +16,9 @@
     "opensource"
   ],
   "contact": {
-    "email": "griffin.connor@epa.gov",
-    "name": "Connor Griffin"
+    "email": "jager.doug@epa.gov",
+    "name": "Doug Jager"
   },
-  "repositoryURL": "https://github.com/USEPA/open-source-projects",
+  "repositoryURL": "https://github.com/USEPA/CensusPop_FUN",
   "vcs": "git"
 }
