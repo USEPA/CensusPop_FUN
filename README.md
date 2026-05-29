@@ -94,7 +94,7 @@ install.packages(c("R.utils","tidyr","dplyr","magrittr","lubridate","stringr",
 ```
 Source the functions into your R session:
 ```r
-source("path/to/your/CensusPop_FUN_3.1.R")
+source("path/to/your/CensusPop_FUN.R")
 ```
 - If packages are not manually installed prior to sourcing, the R script will
 auto-check/installation packages via `.helper_check_and_install()`
@@ -107,6 +107,8 @@ auto-check/installation packages via `.helper_check_and_install()`
   - "`ls( all.names = TRUE)` displays all items in Global Environment."
 
 ---
+
+### Version 3.1
 
 ### Quick Start
 
