@@ -152,7 +152,7 @@ head(cbsa_geo)
 
 Displaying Results using package Leaflet::
 ```r
-source("./CensusPop_FUN_3.1.R")
+source("./CensusPop_FUN.R")
 
 library('leaflet')
 
