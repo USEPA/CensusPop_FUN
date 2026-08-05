@@ -128,7 +128,7 @@ cbsa_19_23 <- Census_CbsaPop_Fips(yr = c(2019,2023))
 head(cbsa_19_23)
 # Note: `all_years = TRUE`, overrides the `yr=` argument and all available
 #       years from 2000 to most recently published census data is returned.
-#       Pop. Est. for Puerto Rico CBSAs are only available from 2000-Present.
+#       Pop. Est. for Puerto Rico CBSAs are only available from 2020-Present.
 ```
 
 Find the earliest and latest CBSA population estimate years:
