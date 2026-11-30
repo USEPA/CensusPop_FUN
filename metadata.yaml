@@ -13,14 +13,14 @@ owner:
   contact: "jager.doug@epa.gov"
   github: "Doug-Jager-EPA"
 
-maintainers: "Doug Jager"
+maintainers: ["Doug Jager"]
 
 repository:
   url: "https://github.com/USEPA/CensusPop_FUN"
   license: "MIT license"
 
 software:
-  languages: "R"
+  languages: ["R"]
   dependencies: ["R.utils", "tidyr", "dplyr", "magrittr", "lubridate", "stringr", "readr", "RCurl", "sf"]
   environment: "GitHub Public"
 
