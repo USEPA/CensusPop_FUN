@@ -1,0 +1,46 @@
+---
+title: "Census Population and TIGER Line Helpers (R)"
+project_id: "CensusPop_FUN"
+project_type: "library" # analysis | application | library | dataset | documentation | other
+description: "This repository provides a set of R functions to discover, download, and reshape U.S. Census Population Estimates with optional simple feature geometry for Core-Based Statistical Areas (CBSAs), Metropolitan Divisions, Counties, and States"
+status: "active" # planned | active | maintenance | complete | archived
+created: "2026-01-08"
+last_updated: "2026-04-01"
+
+owner:
+  name: "Doug Jager"
+  organization: "US EPA"
+  contact: "jager.doug@epa.gov"
+  github: "Doug-Jager-EPA"
+
+maintainers: "Doug Jager"
+
+repository:
+  url: "https://github.com/USEPA/CensusPop_FUN"
+  license: "MIT license"
+
+software:
+  languages: "R"
+  dependencies: ["R.utils", "tidyr", "dplyr", "magrittr", "lubridate", "stringr", "readr", "RCurl", "sf"]
+  environment: "GitHub Public"
+
+data:
+  sources: ["www2.census.gov", "ftp2.census.gov"]
+  locations: ["www2.census.gov", "ftp2.census.gov"]
+  access_notes: "Use census ftp site to download CBSA population estimates"
+  classification: "public" # public | internal | restricted | other
+
+outputs:
+  files: []
+  description: "functions return tibble/dataframes of Census population estimates with optional simple feature geometery"
+
+documentation:
+  readme: "README.md"
+  additional_files: []
+
+related:
+  issues: []
+  projects: []
+
+notes: "See README.md for details"
+  
